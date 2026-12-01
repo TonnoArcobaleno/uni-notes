@@ -3456,6 +3456,19 @@ Notiamo quindi come siano in particolare le scritture a consumare l'SSD, e non l
 
 Da ciò capiamo che gli errori sono purtroppo normali e inevitabili all'interno di una SSD. Per questo motivo esistono dei byte in più in ogni pagina con all'interno un codice di correzzione degli errori (ECC), che il controller ad ogni lettura usa per sistemare i bit sbagliati.
 
+Per evitare di usurare un singolo blocco prima degli altri, il disco deve gestire le scritture del SO e le cancellazioni del GB in modo tale che su un singolo blocco non ricadano più scritture/cancellazioni rispetto agli altri (altrimenti questo subirebbe troppi cicli di scrittura e cancellazione e si usurerebbe molto prima degli altri). Esiste una tecnica che evita che questo accada: il \textbf{wear leveling}.
+
+\begin{Definizione}[Wear Leveling]
+\label{def-wear-leveling}
+Il \textbf{wear leveling} distribuisce le operazioni di scrittura/cancellazione tra tutti i blocchi. Esistono due tipi di wear leveling:
+\begin{itemize}
+    \item \textbf{dynamic wear leveling}: il disco manda ogni nuova scrittura sul blocco che ha subito meno cancellazioni di tutti fino a quel momento
+    \item \textbf{static wear leveling}: il disco sposta periodicamente dei dati che non cambiano tra più blocchi diversi (così da evitare che un blocco non venga mai toccato solo perché ha dei dati all'interno che non vengono mai eliminati)
+\end{itemize}
+\end{Definizione}
+
+Questa tecnica è molto efficace, ma non funziona al 100\%. Infatti, anche applicando il wear leveling possono comunque esserci dei blocchi che diventano inutilizzabili (o per un difetto di fabbrica, o perché deteriorati col tempo a causa di molti cicli di scrittura e cancellazione). Per evitare di scrivere su questi blocchi, il disco li esclude totalmente dall'utilizzo, e li rimpiazza con dei blocchi di riserva presi dall'over-provisioning (vedremo tra poco cos'è, ma in poche parole è uno spazio in più che ogni SSD si lascia per prevenzione). 
+
 \subsection{Flash Translation Layer}
 
 \begin{Definizione}[Flash Translation Layer]
@@ -3482,11 +3495,263 @@ Lo svantaggio del mappare per pagina è che lascia in giro per i blocchi diverse
 Il \textbf{garbage collector} è il componente dell'FTL che recupera lo spazio occupato dalle pagine stale.
 \end{Definizione}
 
-Il garbage collector semplicemente sceglie un blocco \textbf{vittima} (di solito quello con meno pagine valide) dal quale ricopia tutte le pagine valide in un blocco vuoto. Non appena finisce di ricopiare le pagine e di aggiornare la mapping table, il garbage collector cancella totalmente il blocco vittima, ripristinando così lo spazio che prima era sprecato dalle pagine stale.
+Il garbage collector semplicemente sceglie un blocco \textbf{vittima} (di solito quello con meno pagine valide) dal quale ricopia tutte le pagine valide in un blocco vuoto. Non appena finisce di ricopiare le pagine e di aggiornare la mapping table, il garbage collector cancella totalmente il blocco vittima, ripristinando così lo spazio che prima era sprecato dalle pagine stale. Lavora in background mentre il disco non sta facendo nulla.
 
+Ogni pagina che il GB deve ricopiare è ovviamente una write in più per il disco da fare. Con un blocco di $n$ pagine, se vi sono $v$ pagine valide allora il disco dovrà eseguire $v$ write in più per spostare queste pagine in un altro blocco prima di poter cancellare quello vecchio. Restano dunque $n-v$ pagine libere (dato che $v$ pagine le abbiamo già allocate precedentemente) da allocare. Il SO può quindi richiedere di scrivere $n-v$ pagine, ma il disco ne scriverà ben $n$. Questo fenomeno ha un nome: \textbf{write amplification}.
 
+\begin{Definizione}[Write amplification]
+\label{def-write-amplification}
+Il \textbf{write amplification} è un fenomeno che si verifica quando il disco scrive più pagine di quelle richieste dal SO a causa del lavoro del GB. Esiste una formula che ci dice, per ogni pagina richiesta dal SO, quante pagine il disco deve scrivere per poter eseguire le write richieste:
+\[
+\textbf{WAF} = \frac{\textbf{Pagine scritte dal disco}}{\textbf{Pagine richieste dal SO}}
+\]
 
+Se chiamiamo $n$ il numero di pagine scritte sul disco e $n-v$ il numero di pagine richieste dall'host, possiamo calcolarci il valore $\bm{u = v/n}$ e riscrivere la formula di prima in questo modo:
+\[
+\textbf{WAF} = \frac{\bm{1}}{\bm{1-u}}
+\]
+\end{Definizione}
 
+Notiamo quindi che più $v$ aumenta più $u$ aumenta, e che più $u$ aumenta più la WAF aumenta. Dunque il numero di pagine scritte dal disco per pagina richiesta dal SO aumenta con l'aumentare delle pagine valide sul blocco da cancellare. Questo ha ovviamente senso dato più pagine valide ci sono sul blocco da cancellare più lavoro il disco deve fare e meno pagine vuote riesce a prendere, rendendo una richiesta di scrittura di una pagina fatta dal SO molto lenta.
+
+Per evitare di raggiungere una WAF molto alta il disco sceglie di lasciarsi una piccola porzione di memoria in più che non mostra al sistema operativo. Questa tecnica prende il nome di \textbf{over-provisioning}.
+
+\begin{Definizione}[Over-provisioning]
+\label{def-over-provisioning}
+L'\textbf{over-provisioning} (\textbf{OP}) è una tecnica usata dal disco per evitare livelli alti di WAF. Il disco volontariamente sceglie di lasciare uno spazio di allocazione non dichiarato al sistema operativo In questo modo, l'FTL può aspettare prima di dover per forza richiedere l'intervento del GB per liberare spazio, e così facendo il GB, quando entrerà veramente in azione, potrà andare a lavorare su blocchi con meno pagine valide, diminuendo così il WAF.
+\end{Definizione}
+Sui dischi consumer si lascia di solito il $6,7 \%$ di spazio libero, con una WAF pari circa a $7.7$, mentre sui dischi aziendali si arriva fino al $30\%$, con una WAF che diminuisce fino a $2.8$.
+
+\subsection{Quanto dura un SSD?}
+
+Abbiamo visto fino ad ora che le pagine, dopo un certo numero di cicli di scrittura e cancellazione tendono a usurarsi. In particolare, ogni cella di ogni pagina ha un certo numero di cicli che può supportare prima di iniziare a deteriorarsi.Per una cella standard TLC abbiamo detto essere circa $1000$ P/E (Program/Erase). Questo significa che un SSD da $\SI{1}{TB}$ può supportare fino a $\SI{1000}{TB}$ di scrittura. 
+
+Questi $\SI{1000}{TB}$, però, non sono tutti scritti dall'utente. Abbiamo visto infatti poco fa un valore molto importante di ogni SSD, ossia il WAF. Sappiamo che un SSD con un WAF pari a $3$ scrive, per ogni pagina richiesta dall'utente $3$ pagine, ossia scrive per ogni byte richiesto dall'utente $3$ byte. Questo significa che un utente su un SSD da $\SI{1}{TB}$ con un WAF pari a $3$ può scrivere solo fino a $\SI{333}{TB}$. Questo valore prende il nome di \textbf{TBW} (TeraBytes Written), e ci dice proprio quanti terabyte l'utente può realmente scrivere sul proprio SSD. La formula è quindi: 
+
+\[\textbf{TBW} = \frac{\textbf{P/E Cella} \times \textbf{Capacità dell'SSD}}{\textbf{WAF}}\]
+
+Notiamo dunque come l'avere un WAF basso aumenti in modo importante la vita di un SSD. Questo ci fa veramente capire quanto l'over-provisioning sia veramente una tecnica fondamentale.
+
+\subsection{Comunicazione tra SO e SSD}
+
+Nella comunicazione tra sistema operativo e SSD ci sono ben due problemi da dover sistemare.
+
+Il primo è il seguente: quando un file viene eliminato dal sistema operativo, il file system (che vedremo più avanti in questo capitolo come lavora) aggiorna i propri dati, ma l'SSD non viene informato. Questo significa che ogni volta che eliminiamo i nostri file sul computer in realtà questi rimangono sull'SSD perché nessuno gli sta dicendo di eliminarli! Introduciamo dunque un nuovo comando: \codeb{trim}.
+
+\begin{Definizione}[\codeb{trim}]
+\label{def-trim}
+Il comando \codeb{trim} è un comando fondamentale che tutti i sistemi operativi usano per informare l'SSD che alcuni indirizzi logici non contengono più dati utili, e che quindi le pagine che li contengono sono da considerarsi non più valide. 
+\end{Definizione}
+
+Il comando \code{trim} eseguito o periodicamente o ogni volta che vengono eliminati dei dati dal SO elimina totalmente questo problema di pagine obsolete.
+
+Il secondo problema riguarda invece la cache di scrittura. Un SSD, per velocizzare una write, può salvare i dati inviatigli dal SO nella propria cache al posto che sul disco stesso, avvertendo al sistema operativo che la scrittura è terminata anche quando questa non lo è perché sa che, appena potrà, quei dati verranno effettivamente salvati sul disco. 
+
+Questo rende alcune write più veloci, certo, ma introduce un problema non indifferente. Infatti, essendo la cache una memoria volatile, se manca la corrente tutti i dati al suo interno non vengono salvati, dunque quella write che il disco ha detto di aver fatto al SO viene completamente persa. Questo comportamento spesso non è accettabile: ci sono delle write che il sistema operativo deve essere certo che vengano salvate sul disco immediatamente, anche se richiedono più tempo del normale. Per questo introduciamo un nuvoo comando: \codeb{flush}.
+
+\begin{Definizione}[\codeb{flush}]
+\label{def-flush}
+Il comando \codeb{flush} è un comando fondamentale che tutti i sistemi operativi usano per imporre all'SSD di riscrivere tutti i dati presenti nella propria cache nel disco vero e proprio, prima di confermare che la scrittura sia avvenuta.
+\end{Definizione}
+
+Eseguire questo comando alla fine di tutte le scritture veramente importanti per il computer risolve totalmente questo problema di write perse.
+
+\subsection{SSD vs HDD}
+
+Per confrontare un SSD e un HDD introduciamo un nuovo valore da calcolare, le \textbf{IOPS} (I/O Operations Per Second), ossia le operazioni di I/O che un disco è in grado di eseguire al secondo. Per calcolare questo valore usiamo la seguente formula:
+\[
+\textbf{IOPS} = \frac{\textbf{Lunghezza della coda}}{\textbf{Latenza}}
+\]
+
+Dove per lunghezza della coda si intende il \textbf{numero massimo di richieste inviate al disco e non ancora completate}, ossia il numero di richieste che il disco può gestire contemporaneamente. Un'HDD classico può eseguirne solo una alla volta, avendo un solo braccio meccanico, mentre un SATA/NVMe SSD di solito ha una coda che può contenere fino a 32 operazioni insieme. Con una latenza pari a $\SI{8}{ms}$ per l'HDD, $\SI{100}{\micro\second}$ per il SATA SSD e $\SI{80}{\micro\second}$ arriviamo ad avere questi valori:
+
+\begin{table}[H]
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Disco} & \textbf{Latenza} & \textbf{Lunghezza coda} & \textbf{IOPS} \\ \hline
+HDD & $\SI{8}{ms}$ & $1$ & $\bm{125}$ \\
+Sata SSD & $\SI{100}{\micro\second}$ & $32$ & $\bm{320000}$ \\
+NVMe SSD & $\SI{80}{\micro\second}$ & $32$ & $\bm{400000}$ \\ \hline
+\end{tabular}
+\end{center}
+\end{table}
+
+Questo valore di IOPS non è però direttamente collegato al valore di MB al secondo letti da un disco. Infatti, per un SSD questo valore non è calcolabile in modo fisso: dipende da vari fattori. In particolare, dipende da quanto il disco è pieno:
+\begin{itemize}
+    \item Un SSD vuoto o quasi lavora a circa $\SI{3000}{MB/s}$. Questo non solo perché è pieno di pagine vuote pronte all'uso, ma anche perché utilizza una tecnica chiamata \textbf{SLC cache}: in poche parole il disco tratta le celle TLC come delle celle SLC, contenenti un solo bit e decisamente più rapide delle TLC. 
+    \item Una volta che la SLC cache si riempie, ossia quando non si può più salvare un solo bit per ogni cella ma bisogna iniziare a salvarne più di uno, la velocità del disco arriva a circa $\SI{1100}{MB/s}$.
+    \item Una volte che l'SSD diventa quasi pieno, le pagine già cancellate e pronte all'uso sono poche. Il controller deve quindi ad ogni scrittura utilizzare il GB per liberare spazio. Entra dunque in gioco la WAF: più questa è alta, più la velocità diminuisce. Con una WAF pari a $2.8$ (valore che abbiamo detto appartiene agli SSD aziendali), si arriva a una velocità pari a circa $\SI{390}{MB/s}$ ($1100 / 2.8$).
+\end{itemize}
+
+Vediamo ora una tabella riepilogativa dove analizziamo tutte le principali differenze tra un SSD e un HDD.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{|p{0.20\textwidth}|p{0.35\textwidth}|p{0.35\textwidth}|}
+\hline
+\textbf{Domanda} & \textbf{Hard disk} & \textbf{SSD} \\ \hline
+Richieste riordinate & Sì, dato che rendiamo il movimento della testina più efficiente & Quasi mai: può essere necessario solo per garantire l'equità \\ \hline
+Linux default scheduler & mq-deadline o bfq & Solitamente nessuno (per NVMe) \\ \hline
+Layout & I file sono contigui anche in memoria fisica così da far fare meno movimento alla testina & La contiguità non è importante: basta allineare correttamente le scritture e evitare di fare tante piccole richieste random \\ \hline
+Writes & È possibile sovrascrivere i dati senza problemi & Non è possibile sovrascrivere i dati. Bisogna inviare periodicamente il comando \code{trim} per evitare di sprecare spazio \\ \hline
+Guasto & Meccanico & Sulle celle, che dopo un certo numero di cicli P/E smettono di lavorare correttamente \\ \hline
+Costo per TB & Basso & Più alto dell'HDD \\ \hline
+\end{tabular}
+\caption{SSD vs HDD}
+\label{tabella-SSD-HDD}
+\end{table}
+
+\subsection{Linux I/O Scheduling}
+
+Nella sezione dedicata all'HDD abbiamo visto diverse policy di scheduling delle operazioni di I/O. Queste sono fondamentali quando si lavora con l'HDD, dato che ottimizzare le diverse operazioni diminuiva il movimento della testina e dunque il tempo di attesa tra un'operazione e l'altra, ma spesso da sole non bastano. Infatti, i veri scheduler aggiungono ad ogni operazione una \textbf{deadline}, ossia un tetto massimo oltre il quale quella operazione non può aspettare. In questo modo non c'è pericolo che un'operazione aspetti troppo, ed è possibile anche dare priorità ad alcune operazioni rispetto che ad altre.
+
+Nasce dunque un nuovo scheduler: l'\textbf{mq-deadline} (già accennato nella Tabella \ref{tabella-SSD-HDD}). Questo scheduler non utilizza una sola coda per gestire le operazioni, ma ne usa ben due:
+\begin{itemize}
+    \item La prima è la classica coda dove le richieste sono riordinate secondo una policy scelta (ad esempio C-LOOK o LOOK)
+    \item La seconda è invece una coda dove le richieste sono riordinate in base alla loro \textit{deadline}: più questa si avvicina, più scalano posizioni nella coda
+\end{itemize}
+
+Una volta che una richiesta nella seconda coda supera la propria deadline, viene servita automaticamente, ignorando completamente l'ordine previsto dalla prima coda. 
+
+Questo scheduler è utilizzato tantissimo quando un SO Linux deve lavorare con un HDD di un server o un database, mentre per un HDD domestico viene utilizzato un'altro scheduler, ossia il \textbf{bfq} (Budget Fair Queueing, anche questo già accennato nella tabella precedente), che distribuisce in modo equo il tempo di utilizzo del disco tra i vari processi.
+
+Per quanto riguarda invece gli SSD, abbiamo già visto come i NVMe SSD non utilizzino quasi mai nessun scheduler. Ma esistono anche degli SSD (che hanno come obiettivo il mantenere la latenza bassa), che invece utilizzano uno scheduler: il \textbf{kyber}. Questo scheduler vuole risolvere un problema molto semplice: ogni volta che aumenta il numero di richieste nelle coda dell'SSD aumentano le IOPS ma aumenta anche la latenza. Kyber evita questo aumento di latenza gestendo il numero di richieste da mandare al disco. Se si rende conto che con la coda piena da $32$ l'SSD diventa troppo lento, decide di mandare meno richieste alla volta al disco, fino a raggiungere un numero adeguato che mantenga la latenza bassa.
+
+\begin{table}[H]
+\begin{center}
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Dispositivo} & \textbf{Scheduler} \\ \hline
+NVMe SSD & Nessuno \\ \hline
+HDD per server o database & mq-deadline \\ \hline
+HDD per uso domestico & bfq \\ \hline
+SSD veloci che vogliono mantenere la latenza bassa & kyber \\ \hline
+\end{tabular}
+\caption{I diversi scheduler di Linux}
+\label{tabella-Linux-Scheduler}
+\end{center}
+\end{table}
+
+\section{File System}
+
+\subsection{File e cartelle}
+
+Dopo aver quindi visto come funzionano gli HDD e come lavorano con il sistema operativo, è arrivato il momento di capire come fanno i diversi programmi a lavorare con questi dispositivi. 
+
+Sappiamo che i dispositivi di memoria secondaria dal punto di vista del SO non sono altro che un array di blocchi numerati. I programmi, però, non lavorano con questi blocchi, ma lavorano con dei file. Per questo motivo è necessario introdurre un traduttore che traduce i file nei blocchi del disco: il \textbf{file system}.
+
+\begin{Definizione}[File system]
+\label{def-file-system}
+Il \textbf{file system} è il componente del sistema operativo che permette di organizzare i dati su un dispositivo di archiviazione trasformando i diversi blocchi numerati del disco in file e cartelle accessibili tramite nomi.
+\end{Definizione}
+
+\begin{Definizione}[File]
+\label{def-file}
+Un \textbf{file} è una sequenza di byte ai quali è assegnato un offset (ossia la loro distanza dal primo byte). I file sono persistenti nel tempo e di lunghezza variabile. \\
+Ad ogni file sono assegnati due nomi:
+\begin{itemize}
+    \item Un \textbf{pathname} (\code{/home/Utente/file.txt}), usato dai programmi e dalle persone per accedere ai file 
+    \item Un \textbf{inode number} (\code{61}), usato dal file system per identificare l'\textbf{inode} (Index Number) del file, una struttura dati con tutte le informazioni del file al suo interno (tipo, dimensione, proprietario, permessi...)
+\end{itemize}
+\end{Definizione}
+
+\begin{Definizione}[Cartella]
+\label{def-cartella}
+Una \textbf{cartella} (o directory) è un file speciale che contiene al suo interno una tabella, con dentro delle coppie di nomi e inode number, ossia con dentro dei file. Ogni cartella ha come prime due righe della tabella sempre due file:
+\begin{itemize}
+    \item "\codeb{.}", che indica sé stessa 
+    \item "\codeb{..}", che indica la cartella nella quale questa si trova (possiamo chiamarla cartella padre)
+\end{itemize}
+\end{Definizione}
+
+Tante cartelle una dentro l'altra formano un albero, e tutte la struttura con all'interno tutte le cartelle e tutti i file presenti nel file system prende il nome di \textbf{directory tree} (albero delle cartelle).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Directory tree.png}
+\caption{Esempio di directory tree}
+\label{fig-directory-tree}
+\end{figure}
+
+La directory principale è sempre "\codeb{/}", che prende il nome di \textbf{root}, che ha sempre un inode pari a 2. Per trovare ogni singolo file il kernel parte sempre da questa: ad esempio, per trovare il file \code{file.txt} questo passa per "\code{/}", per "\code{home}", per "\code{Utente}" e infine arriva al "\code{file.txt}". È così che si forma il pathname del file, che in questo caso sarà quindi "\codeb{/home/Utente/file.txt}".
+
+\begin{Proprieta}[Pathname]
+\label{prop-pathname}
+Esistono due tipi di pathname:
+\begin{itemize}
+    \item \textbf{Pathname assoluto}: quello visto fino ad ora, che parte dalla root e arriva fino al file desiderato (come \code{file.txt})
+    \item \textbf{Pathname relativo}: che parte dalla \textbf{CWD} (Current Working Directory), ossia dalla cartella in cui si sta lavorando e arriva fino al file desiderato
+\end{itemize}
+È facile distinguere un pathname assoluto da uno relativo: infatti, quello assoluto inizia sempre con l'"\code{/}", dato che inizia sempre dalla root.
+\end{Proprieta}
+
+Se ad esempio si sta lavorando nella cartella "\code{Utente}", il pathname relativo del file \code{file.txt} sarà solo "\codeb{file.txt}". Invece, il pathname relativo della cartella "\code{Ospite}" sarà "\code{../Ospite}".
+
+\subsection{Aprire un file}
+
+Per aprire un file si utilizza il comando \codeb{open(pathname, flags, mode)}. Una chiamata di questa funzione si divide in 4 step:
+\begin{enumerate}[label=\arabic*°]
+    \item Viene letto il pathname e, percorrendolo, ricava l'inode del file 
+    \item Vengono controllati i permessi del chiamante e verifica che ha i permessi sufficienti per aprire il file (descritti nell'inode)
+    \item Si crea una struttura dati chiamata \textbf{open file entry}, che contiene:
+    \begin{itemize}
+        \item La posizione corrente all'interno del file, inizializzata a $0$ ovviamente
+        \item Le flag (vedremo tra poco cosa sono)
+        \item Il puntatore all'inode del file
+    \end{itemize}
+    \item Si restituisce un numero intero, chiamato \textbf{file descriptor} (vedremo tra poco cos'è)
+\end{enumerate}
+
+Il secondo parametro della funzione \code{flags} ci indica \textbf{come vogliamo aprire il file}. In particolare, ci specifica con che modalità d'accesso vogliamo aprirlo (in lettura, scrittura o entrambe) e ci specifica se vogliamo altre opzioni aggiuntive. Esistono diverse flag:
+\begin{itemize}
+    \item \code{O\_RDONLY} / \code{O\_WRONLY} / \code{O\_RDWR}: ogni volta che si apre un file bisogna scegliere una di queste tre flag, che ci specificano la modalità d'accesso. La prima ci fa aprire il file in modalità lettura, la seconda in modalità scrittura e la terza in entrambe.
+    \item \code{O\_CREATE}: crea il file con il nome scritto nel pathname se questo non esiste (in questo caso è necessario aggiungere anche il terzo parametro \code{mode} con all'interno i permessi per l'eventuale nuovo file)
+    \item \code{O\_TRUNC}: svuota il file selezionato, portando la sua dimensione a $0$
+    \item \code{O\_APPEND}: impone che tutte le nuove write vengano messe alla fine del file
+    \item \code{O\_EXCL}: utilizzato insieme \code{O\_CREATE} fa ritornare un errore se il file selezionato è già esistente
+\end{itemize}
+
+Se si voglio scrivere selezionare più flag contemporaneamente bisogna dividerle usando l'"|". Ad esempio, se volessimo aprire il file \code{file.txt} di prima in modalità scrittura e svuotarlo, dovremmo scrivere \code{open(/home/Utente/file.txt, O\_WRONLY | O\_TRUNC)}. 
+
+\begin{Definizione}[File descriptor]
+\label{def-file-descripot}
+Ogni volta che una chiamata \code{open} ha successo, questa restituisce un intero non negativo, il \textbf{file descriptor} (FD). Questo indicizza il file appena aperto in un'array personale del processo chiamata \textbf{file descriptor table}.
+\end{Definizione}
+
+In un file descripot table di un qualsiasi processo sono sempre presenti almeno 3 elementi:
+\begin{itemize}
+    \item \codeb{stdin} (FD = $0$), ossia lo standard input, il canale da cui il processo prende i dati in input (è grazie a lui che ad esempio possiamo usare la tastiera per parlare con un programma)
+    \item \codeb{stdout} (FD = $1$), ossia lo standard output, il canale con cui il processo manda i dati in output (è grazie a lui che ad esempio il programma può mandare in output una stringa)
+    \item \codeb{stderr} (FD = $2$), ossia lo stanard error, il canale con cui il processo mostra i messaggi di errore
+\end{itemize}
+
+Questo significa che il primo file aperto da un qualsiasi processo avrà sempre un FD pari a $3$, e tutti i file aperti dopo di lui prenderanno come FD l'intero con il valore più basso possibile tra quelli ancora non presi. Il massimo di file aperti in contemporanea è quasi sempre $1024$ (diciamo in contemporane perché, una volta chiuso un file tramite la funzione \code{close()}, che vedremo tra poco, questo viene cancellato dalla file descriptor table). 
+
+È importante capire che l'FD ha senso solo all'interno di un singolo processo: il file con FD pari a $5$ in un processo $A$ non c'entra niente con il file con FD pari a $5$ nel processo $B$. 
+
+Per aprie un singolo file è quindi necessario consultare ben 3 tabelle:
+\begin{itemize}
+    \item La \textbf{file descriptor table} del processo chiamante
+    \item La \textbf{open file table} del kernel, dove vi sono tutti le diverse \textbf{open file entry} (struttura dati che abbiamo visto poco fa quando abbiamo parlato di cosa succede non appena un file viene aperto) dei file aperti dai diversi processi  
+    \item L'\textbf{inode} del file stesso 
+\end{itemize}
+
+Dato che nella open file table ci sono i diversi file aperti in quel momento ci chiediamo: se un processo vuole aprire un file già aperto da un altro, può usare la stessa open file entry? Purtroppo no. Infatti, ogni open file entry ha un offset associato, e due processi che aprono lo stesso file non è detto che debbano seguire lo stesso offset. L'inode deve però ovviamente essere lo stesso per entrambe le entrate, dato che il file aperto è lo stesso.
+
+Infine, per chiudere un file si usa il comando \codeb{close(fd)}. Una chiamata di questa funzione si divide in tre step:
+\begin{enumerate}[label=\arabic*°]
+    \item Lo slot FD viene svuotato nella file descriptor table, così che possa essere occupato dal prossimo file aperto tramite \code{open}.
+    \item Il contatore dei riferimenti della open file table entry associata a quel file diminuisce di uno (una stessa entry può essere condivisa da più file descriptor, ad esempio dopo una \code{dup} o una \code{fork}, anche in processi diversi, che quindi condividono però lo stesso offset).
+    \item Si controlla questo contatore: se è arrivato a 0, la open file entry può essere eliminata.
+\end{enumerate}
+
+\begin{Proposizione}[]
+\label{propos-open-close}
+Ogni \codeb{open} deve essere collegata a una \codeb{close}.
+\end{Proposizione}
+
+Aprire un file e dimenticarsi di chiuderlo lascia un FD inutile nella file descriptor table. Se si arriva ad avere tanti FD inutilizzati è possibile raggiungere il limite di file aperti contemporaneamente, generando di conseguenza un errore.
 
 
 
