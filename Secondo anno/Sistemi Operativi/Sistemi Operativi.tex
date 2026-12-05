@@ -1597,11 +1597,6 @@ Per gestire la priorità di un processo lo scheduler del sistema operativo usa u
 La funzione \codeb{pipe()} crea un \textbf{canale di comunicazione unidirezionale} tra due processi, fondamentale per scambiare dati tra un processo padre e un processo figlio. Si compone di un array di dimensione 2, dove al valore 0 corrisponde l'estremità da cui si leggono i dati usando la funzione \code{read()}, mentre al valore 1 corrisponde l'estremità su cui si scrivono i dati usando la funzione \code{write()}.
 \end{Definizione}
 
-\begin{Definizione}[\codeb{dup2()}]
-\label{def-dup2}
-La funzione \codeb{dup2()} prende in ingresso due file descriptor e fa in modo che il secondo punti dove punta il primo. 
-\end{Definizione}
-
 \subsection{Shell}
 
 Un esempio classico per capire tutte queste funzioni è la \textbf{shell}. 
@@ -2218,7 +2213,7 @@ Un problema che però si verifica con l'utilizzo dei thread è quando vi è un c
 
 Ogni thread ha poi, oltre al proprio stack, al PC e ai propri registri, anche un proprio \textbf{TCB}, dove sono salvati tutti questi dati. Questo è anche usato come identificatore dallo scheduler per poter selezionare i singoli thread di un singolo processo sulla CPU. Vi è anche salvata un'altra informazione, ossia lo \textbf{stato} del thread. Anche qui esistono i tre stati visti con i processi: READY, RUNNING, BLOCKED. 
 
-\subsection{\codeb{pthread} API}
+\subsection{\code{pthread} API}
 
 Per lavorare con i thread in C utilizziamo l'API \codeb{pthread}. Vediamone alcune funzioni qui presenti.
 
@@ -2293,7 +2288,7 @@ use(result);
 
 Tutto ciò che abbiamo visto fino ad ora viene racchiuso in una relazione che prende il nome di \textbf{happens-before}. Semplicemente, dire che "A happens-before B" non significa che A succede prima nel tempo di B, dato che abbiamo già visto che questo non basta a causa del riordinamento del compilatore e degli store buffer, ma significa proprio che \textit{tutti gli effetti derivanti da A sono già visibili prima che B venga eseguito}.
 
-\section{Implementazione del \codeb{lock}}
+\section{Implementazione del \code{lock}}
 
 Abbiamo già visto cosa fanno le funzioni \code{lock} e \code{unlock} e il motivo per cui queste sono così importanti per gestire le sezioni critiche. È arrivato però il momento di capire \textbf{come vengono create} queste due funzioni e gestite in modo efficiente.
 
@@ -2787,7 +2782,7 @@ Esistono due modi per implementare un signal:
 
 I sistemi reali usano la \textit{semantica Mesa}, che è anche quella che abbiamo visto in precedenza anche noi. Questo perché con la semantica Hoare si introduce un context switch ad ogni \code{signal}, non proprio l'ideale. 
 
-\subsection{Quando il \codeb{signal} non è più sufficiente}
+\subsection{Quando il \code{signal} non è più sufficiente}
 
 Ci sono situazioni in cui il \code{signal} da solo non basta. Ad esempio, se abbiamo una CV con thread che attendono condizioni diverse. Potremmo avere due thread $A$ e $B$: $A$ aspetta $\SI{50}{byte}$ liberi, mentre $B$ 100. In questo caso solo $A$ va svegliato quando si hanno $\SI{50}{byte}$ liberi: se $B$ viene svegliato tornerà a dormire e il segnato andrà perso.
 
@@ -2895,7 +2890,7 @@ int sem_getvalue(sem_t *sem, int *sval); // Mostra il valore di s. Solo per debu
 int sem_destroy(sem_t *sem); // Distrugge il semaforo
 \end{lstlisting}
 
-\subsection{\codeb{S = 0}}
+\subsection{\code{S = 0}}
 
 Con \codeb{S = 0} implementiamo una \textbf{CV}, ordinando quindi i diversi thread come vogliamo dando un ticket al thread che vogliamo che parta prima rispetto a un altro. Ad esempio potremmo implementare un join in questo modo eseguendo \code{post()} sul thread figlio quando questo ha finito e chiamare \code{wait()} sul padre per attendere che il figlio termini le proprie operazioni. 
 
@@ -3231,7 +3226,7 @@ Grazie al DMA controller la CPU non è più necessaria per eseguire alcuna opera
 
 \begin{lstlisting}[style=C]
 void start_dma_read(int lba, void *buf, size_t len){
-    uint64_t pa = virt_to_phys(buf); // Traduciamo gli inidirizzi da virtuali a fisici
+    uint64_t pa = virt_to_phys(buf); // Traduciamo gli indirizzi da virtuali a fisici
     write_reg(DMA_ADDR, pa); // Scriviamo sul registro dove in RAM la DMA deve scrivere i dati che vengono letti
     write_reg(DMA_LEN, len); // Scriviamo sul registro quanti byte devono essere letti
     write_reg(SECTOR, lba); // Scriviamo sul registro su quale settore bisogna leggere (vedremo più avanti questo cosa significa)
@@ -3243,7 +3238,7 @@ void start_dma_read(int lba, void *buf, size_t len){
 
 La cosa fondamentale da tenere bene a mente è che l'indirizzo fisico assegnato al buffer \code{buf} non deve cambiare durante la lettura. Non deve essere assolutamente mosso, altrimenti rischieremmo di scrivere i dati letti sul dispositivo di I/O su un indirizzo fisico errato.
 
-Ora, questo codice va bene per poche letture alla volta, ma se vogliamo fare tante letture diventa troppo costoso. Per questo motivo viene introdotta l'\textbf{anello dei descrittori}, una coda circolare dove all'interno abbiamo tanti descrittori, ossia piccoli record in RAM con all'interno tutte le infomrazioni di una richiesta a un dispositivo. Per questo anello il sistema operativo tiene due puntatori: uno per la coda (\code{tail}), dove vengono inseriti tutti i nuovi descrittori dalla CPU, e uno per la testa (\code{head}), dal quale il dispositivo di I/O prende le singole richieste e le esegue, segnandole come \code{done} una volta finite. Dato che il dispositivo di I/O non sa quando la CPU scrive in RAM, ogni volta che la CPU finisce di riempire l'anello con dei descrittori, il \textit{doorbell register} (registro campanello) viene riempito dal SO con il nuovo valore della tail, ossia l'ultimo indice dell'anello dove sono presenti dei descrittori. A quel punto il dispositivo può eseguire tutte le richieste, segnarle come \code{done}, e aumentare di volta in volta il proprio puntatore interno \code{head}. Quando il gruppo è terminato, ossia quando un certo numero di richieste è stata eseguita dal dispositivo, viene mandato un singolo interrupt alla CPU. In questo modo abbiamo dunque ridotto drasticamente l'interazione tra dispositivo e CPU: siamo passati da 4 write e un interrupt per ogni richiesta a un write (il doorbell register) e un interrupt per ogni batch (insieme) di richieste. \\
+Ora, questo codice va bene per poche letture alla volta, ma se vogliamo fare tante letture diventa troppo costoso. Per questo motivo viene introdotta l'\textbf{anello dei descrittori}, una coda circolare dove all'interno abbiamo tanti descrittori, ossia piccoli record in RAM con all'interno tutte le informazioni di una richiesta a un dispositivo. Per questo anello il sistema operativo tiene due puntatori: uno per la coda (\code{tail}), dove vengono inseriti tutti i nuovi descrittori dalla CPU, e uno per la testa (\code{head}), dal quale il dispositivo di I/O prende le singole richieste e le esegue, segnandole come \code{done} una volta finite. Dato che il dispositivo di I/O non sa quando la CPU scrive in RAM, ogni volta che la CPU finisce di riempire l'anello con dei descrittori, il \textit{doorbell register} (registro campanello) viene riempito dal SO con il nuovo valore della tail, ossia l'ultimo indice dell'anello dove sono presenti dei descrittori. A quel punto il dispositivo può eseguire tutte le richieste, segnarle come \code{done}, e aumentare di volta in volta il proprio puntatore interno \code{head}. Quando il gruppo è terminato, ossia quando un certo numero di richieste è stata eseguita dal dispositivo, viene mandato un singolo interrupt alla CPU. In questo modo abbiamo dunque ridotto drasticamente l'interazione tra dispositivo e CPU: siamo passati da 4 write e un interrupt per ogni richiesta a un write (il doorbell register) e un interrupt per ogni batch (insieme) di richieste. \\
 Nella vita reale questo si rivela essere molto utile quando si parla di pacchetti di rete. Sappiamo infatti che questi arrivano a distanza di tempo molto ravvicinata l'uno dall'altro, dunque ridurre il numero di write e di interrupt nella loro gestione non solo rende il sistema più efficiente, ma lo rende \textbf{funzionante}. Senza l'anello dei descrittori la CPU sarebbe troppo lenta a gestire tutti gli interrupt dei vari pacchetti, non riuscendoli nemmeno a leggere. È lo stesso identico problema che abbiamo riscontrato quando volevamo utilizzare gli interrupt per gestire l'attesa dei pacchetti nella scorsa sottosezione.
 
 Tornando ora al codice precedente, quel codice per funzionare deve fare un assunzione importante, ossia che i dati che si trovano in \code{pa} siano contigui in memoria fisica. Noi sappiamo benissimo che dati contigui in memoria virtuale non si traducono sempre in dati contigui in memoria fisica, anzi. Se ad esempio avessimo un buffer di $\SI{16}{KB}$ contiguo in memoria virtuale diviso in 4 pagine da $\SI{4}{KB}$, è possibile che queste quattro pagine siano sparse nello spazio d'indirizzamento fisico, e che quindi non siano tutte vicine tra loro come ci aspetteremmo. 
@@ -3274,7 +3269,7 @@ Una volta che un driver da un interfaccia standard al sistema operativo, questo 
 \begin{tabular}{|p{0.15\textwidth}|p{0.10\textwidth}|p{0.23\textwidth}|p{0.10\textwidth}|p{0.24\textwidth}|}
 \hline
 \textbf{Layer} & \textbf{Passo in discesa} & \textbf{Cosa fa} & \textbf{Passo in salita} & \textbf{Cosa fa} \\ \hline
-\textbf{Applicazioone} & 1 & Chiama il comando \code{read()} ed entra nel kernel con una syscall & 12 & \code{read()} ritorna e il programma trova i dati interessati in \code{buf} \\ \hline
+\textbf{Applicazione} & 1 & Chiama il comando \code{read()} ed entra nel kernel con una syscall & 12 & \code{read()} ritorna e il programma trova i dati interessati in \code{buf} \\ \hline
 \textbf{VFS + page cache} & 2 & Trova il file e controlla la page cache per verificare se i dati interessati sono già presenti o no & 11 & Copia i dati dalla page cache al buffer utente e risveglia il processo \\ \hline
 \textbf{File system} & 3 & Traduce la posizione nel file dei dati interessati nel numero di blocco logico sul disco dove questi si trovano & 10 & Segnala che la pagina della page cache, riempita dal DMA, contiene ora dati validi \\ \hline
 \textbf{Block layer} & 4 & Accoda la richiesta, la unisce a richieste vicine e riordina la coda, costruendo il \textit{bio} & 9 & Segna la richiesta come completata e lo notifica agli strati superiori \\ \hline
@@ -3633,7 +3628,7 @@ SSD veloci che vogliono mantenere la latenza bassa & kyber \\ \hline
 \end{center}
 \end{table}
 
-\section{File System}
+\section{File system}
 
 \subsection{File e cartelle}
 
@@ -3719,7 +3714,7 @@ Se si voglio scrivere selezionare più flag contemporaneamente bisogna dividerle
 Ogni volta che una chiamata \code{open} ha successo, questa restituisce un intero non negativo, il \textbf{file descriptor} (FD). Questo indicizza il file appena aperto in un'array personale del processo chiamata \textbf{file descriptor table}.
 \end{Definizione}
 
-In un file descripot table di un qualsiasi processo sono sempre presenti almeno 3 elementi:
+In un file descriptor table di un qualsiasi processo sono sempre presenti almeno 3 elementi:
 \begin{itemize}
     \item \codeb{stdin} (FD = $0$), ossia lo standard input, il canale da cui il processo prende i dati in input (è grazie a lui che ad esempio possiamo usare la tastiera per parlare con un programma)
     \item \codeb{stdout} (FD = $1$), ossia lo standard output, il canale con cui il processo manda i dati in output (è grazie a lui che ad esempio il programma può mandare in output una stringa)
@@ -3752,6 +3747,487 @@ Ogni \codeb{open} deve essere collegata a una \codeb{close}.
 \end{Proposizione}
 
 Aprire un file e dimenticarsi di chiuderlo lascia un FD inutile nella file descriptor table. Se si arriva ad avere tanti FD inutilizzati è possibile raggiungere il limite di file aperti contemporaneamente, generando di conseguenza un errore.
+
+\subsection{Leggere e scrivere su un file}
+
+Per leggere una porzione di un file esiste la funzione \codeb{read(fd, buf, count)}. Questa funzione copia il numero di byte definito da \code{count} in \code{buf} presenti nel file con il file descriptor \code{fd}, partendo dall'offset salvato fino a quel momento (che ricordiamo è salvato nella riga riferita al file presente nella open file table). Ritorna un valore interno \code{n}, con il quale ci dice cosa è successo:
+\begin{itemize}
+    \item Se \code{n > 0} allora \code{n} byte sono stati salvati in \code{buf} e l'offset è aumentato di \code{n}
+    \item Se \code{n = 0} allora l'offset è arrivato alla fine del file
+    \item Se \code{n = -1} allora è arrivato un errore
+\end{itemize} 
+
+Se \code{n} è maggiore di 0 ma minore di \code{count} significa che sono stati letti tutti i byte possibili prima di arrivare alla fine del file.
+
+Per scrivere invece su un file si usa il comando \codeb{write(fd, buf, count)}. Questa funzione copia il numero di byte definito da \code{count} nel file con il file descriptor \code{fd} presenti in \code{buf}, partendo dall'offset salvato in quel momento e aumentando l'offset di un valore di ritrono \code{n} (anche qui \code{n} può essere minore di \code{count}, per diversi motivi, come un interrupt o un disco pieno ad esempio).  Se è stata definita la flag \code{O\_APPEND}, prima di ogni write il kernel sposterà automaticamente l'offset alla fine del file. 
+
+Quando il sistema operativo deve effettuare delle read o delle write questo cerca di evitare di passare ogni volta per il disco ma piuttosto cerca di sfruttare la RAM come intermediario. Questa porzione di RAM prende il nome di \textbf{page cache}.
+\begin{Definizione}[Page cache]
+\label{def-page-cache}
+La \textbf{page cache} è una porzione di RAM gestita dal kernel che velocizza le operazioni di lettura e scrittura permettendo di non passare ogni volta dal disco.
+\end{Definizione}
+
+In lettura, la page cache permette di non passare dal disco se i dati che vogliamo leggere sono già presenti in RAM. Dunque ogni volta che viene richiesta una \code{read} il SO fa prima un controllo sulla page cache, e se trova i dati richiesti li restituisce subito (in questo caso accade quindi un \textit{cache hit}), mentre se non li trova deve andarli a cercare sul disco (in questo caso accade invece un \textit{cache miss}).
+
+In scrittura, la page cache permette di copiare i dati da scrivere prima sulla RAM e poi in un secondo momento sul disco, rendendo così l'operazione molto più veloce. Questo però significa che una volta terminata la write non è detto che i dati siano già stati scritti sul disco. Torniamo al problema che abbiamo già visto in precedenza quando abbiamo parlato di HDD, che però è risolvibile tramite la funzione \code{fsync} o tramite la flag \code{O\_SYNC} (che esplicita al SO che ogni write sul file aperto debba essere scritta subito sul disco).
+
+Esiste infine un'altra funzione molto importante quando si parla di letture e scritture su un file, ossia la funzione \codeb{lseek(fd, delta, whence)}. Questa funzione permette di \textbf{modificare l'offset} del file riferito al file descriptor \code{fd}. Il \code{delta} ci dice di quanto spostarlo, mentre il parametro \code{whence} ci dice da dove considerare il valore delta:
+\begin{itemize}
+    \item Se \code{whence = SEEK\_SET} allora il nuovo offset sarà \code{delta} (si riparte dall'inizio del file)
+    \item Se \code{whence = SEEK\_CUR} allora il nuovo offset sarà \code{offset + delta} (si parte dall'offset attuale)
+    \item Se \code{whence = SEEK\_END} allora il nuovo offset sarà \code{lunghezza\_file + delta} (si parte dalla fine del file)
+\end{itemize}
+
+\subsection{Condividere file aperti}
+
+Quando un processo effettua una \code{fork}, il figlio che si viene a creare riceve una copia esatta della sua descriptor table. A questo punto, le open file entry dei file che erano stati aperti dal padre vengono condivise anche al figlio: non se ne creano di nuove, come succede quando due processi aprono lo stesso file, ma si condivide proprio la stessa. In questo modo si condividono anche le flag e l'offset, e la open file entry aumenta di uno il conteggio di processi che si riferiscono ad essa. 
+
+Esistono poi due funzioni che ci permettono di creare dei nuovi FD, o di modificarne di vecchi, per farli puntare a una stessa open file entry di un'altro FD. Queste due funzioni sono \code{dup()} e \codeb{dup2()}.
+
+\begin{itemize}
+    \item \codeb{dup(oldfd)} crea un nuovo FD che punta alla stessa open file entry di \code{oldfd}, scegliendo come FD il più piccolo valore tra quelli disponibili
+    \item \codeb{dup2(oldfd, newfd)} crea (o modifica) un FD con il valore scelto in \code{newfd}, facendolo puntare alla stessa open file entry di \code{oldfd}  
+\end{itemize}
+
+La funzione \code{dup2} è alla base del redirezionamento della shell. Per capire perché ipotizziamo per esempio di voler eseguire il comando \code{ls > output.txt}. Questo comando significa: "prendi tutto ciò che ritorna \code{ls} (ossia il contenuto della cartella attuale) e scrivilo in \code{output.txt}". Solitamente, il programma \code{ls} scrive sempre su FD = 1, relativo a \code{stdout}, ossia lo standard output. Questa volta vogliamo invece che \code{ls} scriva sull'FD relativo al file \code{output.txt}. Per farlo, la shell esegue 3 passaggi:
+\begin{enumerate}[label=\arabic*°]
+    \item Con la funzione \code{fork()} crea un processo figlio, così da apportare tutte le prossime modifiche non sulla shell principale ma su una copia apposta
+    \item Con la funzione \code{open("output.txt",...)} il processo figlio apre il file, e salva l'FD a lui assegnato in una variabile, che chiamiamo proprio \code{fd}
+    \item Con la funzione \code{dup2(fd,1)} il processo figlio fa in modo che l'FD = 1, relativo a \code{stdout}, non punti più a questo, ma alla stessa open file entry di \code{fd}, ossia al file \code{output.txt} che abbiamo appena aperto. Questo significa che d'ora in avanti il processo figlio manderà ogni output nel file \code{output.txt}
+    \item Con la funzione \code{close(3)} il processo figlio chiude l'FD 3, che orami è diventato superfluo dato che punta allo stesso file dell'FD 1.
+    \item Infine, con la funzione \code{exec("ls")} il processo figlio manda in esecuzione il programma \code{ls}, che scriverà il risultato sull'FD 1, e dato che questo file descriptor punta al file \code{output.txt} otteniamo proprio ciò che volevamo.
+\end{enumerate}
+
+\subsection{Metadati}
+
+Esiste una funzione che ci permette di conoscere tutte le informazioni salvate nell'inode di un file. Questa funzione è la funzione \codeb{stat}, e in particolare ne esistono 3 varianti:
+\begin{itemize}
+    \item \codeb{stat(path, sb)}, che restituisce queste informazioni a partire dal \textbf{path} del file
+    \item \codeb{fstat(fd, sb)}, che restituisce queste informazioni a partire dall' \textbf{FD} del file
+    \item \codeb{lstat(path, sb)}. Questa funzione è un po' diversa rispetto alle altre due: infatti, non prende in ingresso un path qualunque, ma prende in ingresso un path che punta a una scorciatoia che punta a un altro file. Se mettessimo questa scorciatoria in \code{stat}, questa funzione ci restituirebbe l'inode del file a cui essa punta. Per questo motivo, se vogliamo l'inode della scorciatoia vera e propria, è necessario utilizzare proprio la funzione \code{lstat}.
+\end{itemize}
+
+Tutte le informazioni dell'inode vanno in una struttura dati chiamata \textbf{struct stat}, a cui il puntatore \code{sb} punta. Questa struttura dati è una tabella con 9 campi:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Campo} & \textbf{Contenuto} \\ \hline
+\codeb{st\_ino} & Numero dell'inode \\ \hline
+\codeb{st\_mode} & Tipo di file e permessi concessi \\ \hline
+\codeb{st\_nlink} & Numero di file che puntano a questo inode \\ \hline
+\codeb{st\_uid} & ID del proprietario del file \\ \hline
+\codeb{st\_gid} & ID del gruppo a cui il proprietario del file appartiene \\ \hline
+\codeb{st\_size} & Lunghezza del file in byte \\ \hline
+\codeb{st\_blocks} & Numero di blocchi da 512 byte allocati \\ \hline
+\codeb{st\_mtime} & Orario dell'ultimo cambiamento al contenuto del file \\ \hline
+\codeb{st\_ctime} & Orario dell'ultimo cambiamento all'inode del file \\ \hline
+\end{tabular}
+\end{table}
+
+Il campo \code{st\_nlink} esiste proprio perché più file possono riferirsi allo stesso inode. Questo succede quando, partendo da un file, si creano diversi \textbf{hard link} relativi proprio a quel file. Questo viene fatto tramite la funzione \codeb{link(oldpath, newpath)} (chiamata dal programma \code{ln}), che crea un nuovo link da parte del file \code{newpath} all'inode relativo al file \code{oldpath} (\NB nonostante ci sia effettivamente un primo file relativo a un inode, in realtà quando si creano più hardlink non esiste un vero proprietario: tutti i file sono uguali, e tutti hanno ovviamente lo stesso contenuto, dato che puntano allo stesso inode). Per eliminare un collegamento tra un file e un inode si usa il comando \codeb{unlink(path)} (chiamata dal programma \code{rm}). Questo elimina il collegamento tra il file e l'inode e abbassa il numero di file che puntano all'inode di uno. Quando più nessun file punta a un'inode, e quando nessun processo ha più quell'inode aperto, il kernel può liberare quell'inode e i data block a lui associati.
+
+Oltre gli hard link esistono anche i \textbf{link simbolici}. Questi link simbolici sono dei file il cui contenuto punta a quello di un altro file ma che, a differenza degli hard link, hanno associati a loro un proprio inode. Questo viene fatto tramite la funzione \codeb{symlink(target, linkpath)} (chiamata dal programma \code{ln -s}), che crea quindi un nuovo file con path \code{linkpath} il cui contenuto punta a quello salvato in \code{target}. La funzione \code{readlink()} ci permette di leggere anche il path a cui il nostro link simbolico punta. 
+
+Esiste infine un'ultima funzione da ricordare: la funzione \codeb{rename(oldpath, newpath)}. Questa funzione permette di modificare il path di un file, in un'unica azione atomica. Rinominare il path di un file permette di:
+\begin{itemize}
+    \item \textbf{rinominare} il file stesso
+    \item \textbf{spostare} il file
+\end{itemize}
+
+Ad esempio, la chiamata \mbox{\code{"/home/Utente/documento.txt", "/home/Ospite/file.txt"}} sta allo stesso tempo rinominando il file (da \code{documento.txt} a \code{file.txt}) e spostandolo (dalla directory \code{Utente} alla directory \code{Ospite}, entrambe le quali si trovano dentro la cartella \code{home}). Tutto ciò funziona, però, solo se la cartella \code{Ospite} in \code{home} già esiste. Infatti, nel \code{newpath} devono trovarsi tutte cartelle già esistenti.
+
+Questo discorso visto con le cartelle lungo il \code{newpath} non vale invece per il nuovo nome del file. Infatti, questo può sia esistere che non esistere. In particolare:
+\begin{itemize}
+    \item Se il file in \code{newpath} non esiste, allora la funzione \textbf{lo ceea}
+    \item Se il file in \code{newpath} esiste, allora la funzione \textbf{lo sostituisce}
+    \item Se il file in \code{newpath} è una directory, allora la funzione \textbf{la sostituisce solo se vuota}.
+\end{itemize}
+
+In generale è utile seguire un pattern fisso di sicurezza per evitare di leggere una versione sballata di un file:
+\begin{enumerate}[label=\arabic*°]
+    \item Creare un file temporaneo, chiamato ad esempio \code{doc.tmp}
+    \item Eseguire \code{fsync(fd)} per assicurarsi che i dati si trovino sul disco
+    \item Eseguire infine \code{rename("doc.tmp","doc")} 
+\end{enumerate}
+
+In questo modo alla fine avremo solo un'unico file chiamato \code{doc}, che non sarà più il \code{doc} vecchio ma quello nuovo. In particolare, seguendo questo pattern chi legge \code{doc} legge sempre o la versione vecchia o quella nuova, mai una a metà. 
+
+\section{File system e memorie secondarie}
+
+\subsection{Preamoblo iniziale}
+
+Abbiamo visto fino ad ora come fanno i vari programmi a comunicare con il file system. Vediamo ora invece come fa il file system a comunicare con il disco vero e proprio.
+
+Sappiamo che, dal punto di vista del sistema operativo, un disco è solo un array di blocchi, su cui possiamo effettuare solo due sole possibili operazioni: \codeb{read} e \codeb{write}. Ogni blocco è di $\SI{4}{KB}$, la stessa dimensione di una classica pagina virtuale, così che ogni pagina possa facilmente corrispondere a un blocco. I dischi, però, lavorano con dei settori da $\SI{512}{B}$: questo significa che ogni blocco è composto da 8 settori.
+
+Ora che abbiamo fatto questo preambolo, possiamo iniziare veramente a studiare il collegamento tra file system e disco. Per farlo, useremo un disco giocattolo, con dimensioni molto ridotte:
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|c|c|}
+\hline
+\textbf{Campo} & \textbf{Dimensione} \\ \hline
+Dimensione del disco & $\SI{1}{MB}$ ($256$ blocchi da $\SI{4}{KB}$ l'uno) \\ \hline
+Dimensione di un blocco & $\SI{4}{KB}$ \\ \hline
+Numero di inode & $64$ (da $0$ a $63$) \\ \hline
+Dimensione di un inode & $\SI{256}{B}$ \\ \hline
+Numero di inode per blocco & $16$ ($4096/256 = 16$) \\ \hline
+Grandezza della inode table & $4$ blocchi ($64/16 = 4$) \\ \hline
+\end{tabular}
+\end{table}
+
+Per semplificare i calcoli, ipotizziamo di effettuare su questo disco solo \code{write} e \code{read} che lavorano direttamnete sul disco (lasciamo da parte dunque la page cache).
+
+\subsection{Gestione dei file}
+
+Ogni file system deve mantenere sul disco 4 tipi di informazioni:
+\begin{itemize}
+    \item I \textbf{contenuti dei file}
+    \item I \textbf{metadata dei file} (tutte le informazioni riguardanti un file, come il proprietario, la dimensione e così via)
+    \item I \textbf{metadata riguardo gli inode e i blocchi} (tutte le informazioni riguardanti quali inode e blocchi sono in utilizzo e quali no)
+    \item I \textbf{parametri globali} (quanto è grande l'intero file system e dove si trova ogni regione)
+\end{itemize}
+
+I parametri globali sono tutti contenuti nel primo blocco del disco (il blocco $0$), che prende il nome di \textbf{superblocco}, e in generale anche tutti gli altri metadati sono contenuti in pochi blocchi che si trovano sempre all'inizio del disco. In particolare:
+\begin{itemize}
+    \item Il blocco $1$ è riservato all'\textbf{inode bitmap} (vedremo tra poco cos'è)
+    \item Il blocco $2$ è riservato alla \textbf{data bitmap} (vedremo tra poco cos'è)
+    \item I blocchi dal $3$ fino al $6$ sono riservati all'\textbf{inode table}
+    \item I blocchi dal $7$ fino al $255$ sono invece riservati alla \textbf{data region}, dove vi sono i contenuti dei file  
+\end{itemize}
+
+In totale abbiamo quindi $7$ blocchi riservati ai metadati e $249$ riservati al contenuto vero e proprio dei file (solo quindi il $97.3\%$ dello spazio è riservato ai byte dei file veri e propri).
+
+Per gestire gli inode in particolare sono utilizzati ben $5$ blocchi, di cui 4 per la inode table e uno per la inode bitmap. 
+
+La \textbf{inode table} è un array di 64 inode dove sono conservati i veri e propri inode. Dato che gli inode $0$ e $1$ sono riservati, il primo file aperto parte sempre dall'inode $2$, che è però sempre riservato alla root directory "\code{/}". Servono 4 blocchi per contenerla perché ogni inode è grande $\SI{256}{B}$, dunque tutta la tabella occupa $256 \times 64 = \SI{16384}{B} = \SI{16}{KB} = 4$ blocchi, dato che un blocco è grande $\SI{4}{KB}$. Nel primo blocco vanno tutti gli inode $0-15$, nel secondo $16-31$, nel terzo $32-47$ e nel quarto $48-63$ (in realtà, i veri file system spesso fanno partire gli inode dall'$1$ e non dall' $0$, ma in questo esempio giocattolo manteniamo questa convenzione per semplicità). In particolare, partendo dall'inode index di un file è possibile capire a quale offset di quale blocco bisogna andare per leggere il suo inode seguendo queste due semplici formule:
+\[
+\text{blocco} = 3 + (n / 16) \text{ (parliamo in questo caso di divisione intera)}
+\qquad\qquad
+\text{offset} = (n \bmod 16) \times 256
+\]
+Esiste poi anche un'altra formula che ci dice a quale settore si riferisce un determinato inode:
+\[
+\text{settore} = \text{blocco} \times 8 + \text{offset} / 512
+\]
+
+La \textbf{inode bitmap} è invece una sequenza di bit dove ad ogni bit corrisponde un inode. Se quel bit vale $0$, significa che quell'inode è libero. Se invece vale $1$, allora significa che quell'inode è occupato. Allo stesso modo si forma la \textbf{data bitmap}, che invece ci dice quali blocchi sono disponibili. \\
+Per assegnare un inode a un nuovo file si sceglie quasi sempre il primo inode disponibile, mentre per assegnare dei data block si preferisce assegnare dei blocchi che si trovano vicini al file inode (ossia nello stesso block group, che vedremo tra pcoo cos'è). Oltre a queste strutture ne esistono anche altre, utilizzate da diversi file system, come ad esempio i B-tree o le free list, ma noi ci concentreremo sulle bitmap, essendo le strutture dati utilizzate dai file system \code{ext2,ext3} e \code{ext4}, i file system di Linux (\code{ext2} risale al 1993, \code{ext3} al 2001 e \code{ext4} al 2008, e rimane oggi il file system di default per quasi tutte le distro Linux).
+
+La inode bitmap è formata in totale da $\SI{8}{B}$ (dato che ci sono $64$ inode e a ogni inode corrisponde un bit), mentre la data bitmap è formata in totale da $\SI{32}{B}$ (dato che ci sono $249$ data block e a ogni data block corrisponde un bit). Queste quindi occupano molto meno dei $\SI{4096}{B}$ disponibili in un intero blocco, ma allora perché a ognuna di esse è assegnato un blocco intero? Lo si fa più che altro per comodità: sarebbe scomodo dividere il blocco lasciando una parte per la inode bitmap e una per la data bitmap. È invece molto comodo assegnare un singolo blocco ad entrambi, così che il SO sà sempre che se vuole la inode bitmap deve andare al blocco $1$ mentre se vuole la data bitmap deve andare al blocco $2$.
+
+Per quanto riguarda invece il \textbf{superblocco}, questo contiene molte informazioni utili. Ad esempio, contiene:
+\begin{itemize}
+    \item Il valore \codeb{magic}, con all'interno l'identificatore del tipo di file system in uso (ad esempio \code{0xEF53})
+    \item La \codeb{block\_size} ($4096$)
+    \item I \codeb{total\_blocks} e i \codeb{total\_inodes} ($256$ e $64$)
+    \item La \codeb{inode\_table\_start} e la \codeb{data\_region\_start} ($3$ e $7$)
+    \item Il \codeb{root\_inode} ($2$)
+    \item I \codeb{free\_blocks} e i \codeb{free\_inodes}
+\end{itemize}
+
+Abbiamo quindi visto come dividere il nostro disco in diverse aree, ognuna con un proprio compito. In un disco piccolo come il nostro questo sistema funziona molto bene, ma in un disco molto più grande inizia ad avere dei problemi. Infatti, 
+gestire tutto in due uniche grandi zone (una per i metadati e una per i dati veri e propri) non è molto comodo. Per questo motivo, si preferisce dividere il disco in \textbf{block groups}, ossia dei gruppi (di solito da $\SI{128}{MB}$, con all'interno quindi $32768$ blocchi) dove vi è:
+\begin{itemize}
+    \item Una \textbf{copia del superblocco}
+    \item Una \textbf{descrizione del gruppo} (dove sono contenuti gli indirizzi delle bitmap e della inode table)
+    \item Una propria \textbf{inode bitmap}
+    \item Una propria \textbf{data bitmap}
+    \item Una propria \textbf{inode table}
+    \item Dei propri \textbf{data blocks}
+\end{itemize}
+
+Questo sistema è usato dai file system \codeb{ext2, ext3} e \codeb{ext4}, evoluzioni del file system di Linux. In particolare, viene usata questa gestione a block groups per mantenere vicini gli inode dei file e i blocchi con i dati degli stessi file, così da migliorare il tempo di seek per gli HDD.
+
+\subsection{Puntare ai data block}
+
+Abbiamo già visto che dentro un inode ci sono tutte le informazioni riguardanti un file (tranne il nome). In particolare, sono presenti anche i \textbf{puntatori ai data block} relativi a quel file, che ci dicono proprio quali blocchi del disco hanno all'interno il contenuto di quel file. C'è però un problema: dato che ogni inode ha uno spazio limitato (nel nostro esempio $\SI{256}{B}$), come facciamo a tener traccia di ogni puntatore ai diversi data block? Potrebbero infatti anche esserci milioni di blocchi collegati ad un singolo file, che sono ovviamente impossbili da gestire in un'unico inode.
+
+Per questo motivo si è pensato di creare quattro diversi tipi di puntatori:
+\begin{itemize}
+    \item Puntatori \textbf{diretti}
+    \item Puntatori \textbf{singoli indiretti}
+    \item Puntatori \textbf{doppi indiretti}
+    \item Puntatori \textbf{tripli indiretti}
+\end{itemize}
+
+I puntatori \textbf{diretti} sono proprio quelli che, come dice il nome stesso, puntano direttamente ai data block. Ogni inode ne ha 12 assegnati, dunque con questi riusciamo a puntare a un totale di $\SI{48}{KB}$ di memoria. \\
+I puntatori \textbf{singoli indiretti} invece introducono un concetto fondamentale: piuttosto che puntare ai singoli blocchi, puntano a un blocco intermedio che contiene altri puntatori. In questo caso abbiamo dunque dei blocchi intermedi, ognuno puntato da un puntatore singolo indiretto, pieni di altri puntatori. Dato che un puntatore occupa $\SI{4}{B}$, con un puntatore singolo indiretto riusciamo a puntare in totale a $1024$ blocchi da $\SI{4}{KB}$, ossia a un totale di $\SI{4}{MB}$ di memoria. \\
+I puntatori \textbf{doppi indiretti} lavorano come i puntatori singoli indiretti ma, al posto di puntare a un blocco con all'interno tanti puntatori a dei data block, puntano a un blocco con all'interno $1024$ puntatori che puntano a dei blocchi con all'interno dei puntatori che puntano a dei data block. In questo modo, con un solo puntatore doppio indiretto si arriva a puntare a un totale di $1024 \times 1024 = 1024^2$ data block da $\SI{4}{KB}$, che corrispondono a un totale di $\SI{4}{GB}$ di memoria. \\
+I puntatori \textbf{tripli indiretti} lavorano come i puntatori doppi indiretti ma usano 3 pagine di puntatori invece che 2. Con un puntatore triplo indiretto si arriva quindi a puntare un totale di $1024 \times 1024 \times 1024 = 1024^3$ data block da $\SI{4}{KB}$, che corrispondono a un totale di $\SI{4}{TB}$ di memoria.
+
+In totale ogni inode ha quindi $15$ puntatori: 12 diretti, uno singolo indiretto, uno doppio e uno triplo, con un massimo di memoria allocata di circa $\SI{4}{TB}$, utilizzando però solo $\SI{60}{B}$ per i puntatori ($\SI{4}{B}$ per puntatore).
+
+In alternativa ai puntatori esiste anche un'altro modo per indicare dove si trovano i dati in un file sul disco, ossia tramite gli \textbf{extent}. 
+
+\begin{Definizione}[Extent]
+\label{def-extent}
+Un \textbf{extent} è una struttura dati (usata in particolare dal file system \code{ext4}) che permette di rappresentare un insieme di blocchi fisici consecutivi memorizzando solo 3 informazioni:
+\begin{itemize}
+    \item \textbf{primo blocco logico}
+    \item \textbf{lunghezza}
+    \item \textbf{primo blocco fisico}
+\end{itemize}
+\end{Definizione}
+
+Se abbiamo ad esempio $25$ blocchi logici (da $0$ a $24$) rappresentati fisicamente dai blocchi $40-64$, piuttosto che usare $25$ puntatori possiamo segnare tutti e questi $25$ blocchi usando un semplice extent: $(0,25,40)$. In questo modo, senza aver bisogno di blocchi bonus per gli indirizzamenti indiretti e senza aver bisogno di passare per più puntatori è possibile segnarsi anche più di un collegamento tra una pagina logica e una fisica tramite una semplice strututura dati che occupa solo $12$ byte. 
+
+\NB Ovviamente, più i blocchi fisici dei diversi file sono tutti vicini tra loro più gli extent son vantaggiosi. Se tutti i blocchi di uno stesso file fossero distanti tra loro, gli extent farebbero lo stesso lavoro di dei semplici puntatori, rendendo questa ottimizzazione inutile. 
+
+Dato che ogni extent occupa $\SI{12}{B}$, sostituendo i puntatori abbiamo spazio per usare al massimo $5$ extent. Come per i puntatori, però, spesso questo spazio da solo non è sufficiente. Per questo motivo $\SI{12}{B}$ lasciati per uno dei 5 extent in realtà vengono presi e usati per creare l'\textbf{extent header}, una struttura di controllo che punta a un blocco esterno nel quale sono presenti altri extent, che permettono quindi di salvare molti più blocchi (si utilizza quindi la stessa logica vista per i puntatori indiretti).
+
+Con gli extent, si arriva ad avere singoli file grandi fino a $\SI{16}{TB}$, e file system fino a $\SI{1}{EB}$ (exabyte, $\SI{2e60}{B}$). 
+
+\subsection{Gestione delle directory}
+
+Una volta vista la gestione dei file, è arrivato il momento di guardare come il file system gestisce sul disco le varie directory. Una directory in realtà sappiamo che altro non è che un file con all'interno altri file. Quello che ci interessa dunque da analizzare è il suo contenuto, ossia i suoi data block. \\
+\NB Per comodità, ipotizzeremo che questo contenuto sia tutto all'interno di un singolo data block, ma in realtà una directory, come un qualsiasi altro file, può puntare anche a più di un data block.
+
+In un data block con all'interno il contenuto di una directory è contenuta una tabella del genere (riferita in questo caso alla directory \code{/home/Utente}):
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\codeb{inode} & \codeb{rec\_len} & \codeb{name\_len} & \codeb{file\_tipe} & \codeb{name}  \\ \hline
+31 & 12 & 1 & 2 & \code{.} \\ \hline
+10 & 12 & 2 & 2 & \code{..} \\ \hline
+61 & 20 & 9 & 1 & \code{notes.txt} \\ \hline
+44 & 16 & 8 & 1 & \code{todo.txt} \\ \hline
+52 & 4036 & 6 & 2 & \code{photos} \\ \hline
+\end{tabular}
+\end{table}
+
+Ogni riga della tabella si riferisce ovviamente a un file all'interno della directory, tranne che le prime due righe. Infatti queste sono fisse:
+\begin{itemize}
+    \item La 1° riga si riferisce alla \textbf{directory in questione}, a cui si può quindi fare riferimento scrivendo \code{.}
+    \item La 2° riga invece si riferisce alla \textbf{directory padre} di quella in questione, a cui si può fare riferimento scrivendo \code{..}
+\end{itemize}
+
+In questo caso la prima riga si riferisce quindi alla directory \code{Utente}, mentre la seconda alla directory \code{home}. Queste entrate sono fondamentali perché ci permettono di ripercorrere velocemente tutto l'albero delle directory. \\
+L'unico caso particolare lo abbiamo con la directory "\code{/}". Infatti, dato che questa non ha una directory padre, ripete la prima riga riferita a sé stessa anche per la seconda.
+
+Analizziamo ora uno per uno i vari campi:
+\begin{itemize}
+    \item \codeb{inode} ci dice ovviamente l'inode del file in questione
+    \item \codeb{rec\_len} ci dice la lunghezza del record in questione. In particolare, ci dice, partendo dall'inizio del record, dove andare per poter trovare il record successivo.
+    \item \codeb{name\_len} ci dice il numero di caratteri del nome
+    \item \codeb{file\_type} ci dice il tipo di file in analisi (1 per i file normali, 2 per le directory e 7 per i link simbolici)
+    \item \codeb{name} ci dice il nome del file
+\end{itemize}
+
+I primi 4 campi hanno una dimensione totale di $\SI{8}{B}$ ($4$ per l'inode, $2$ per la lunghezza del record e uno per la lunghezza del nome e il tipo di file). Dunque ogni record ha come dimensione $8 + \code{name\_len}$ (dato che ogni carattere del nome è rappresentato da un byt), il tutto arrotondato al multiplo di 4 più vicino per eccesso. Prendendo come esempio il primo record, troviamo che $\code{rec\_len} = 8 + 1 = 9$, che si arrotonda a $12$ essendo questo il multiplo di 4 più vicino. Questo discorso però non vale per l'ultimo record. Infatti, questo si allunga fino alla fine del blocco, così da non lasciare buchi. Ha come valore \code{rec\_len} dunque la dimensione del blocco ($\SI{4096}{B}$) meno la somma di tutti gli altri \code{rec\_len}, ossia in questo caso $4036$ ($4096 - 60$).
+
+Ogni volta che un file viene eliminato, tramite ad esempio un \code{unlink} (che ricordiamo elimina il collegamento tra l'inode di un file e il nome del file), lo spazio lasciato vuoto viene preso dal file che si trova prima di quello eliminato. Ad esempio, effettuando un \code{unlink("/home/Utente/todo.txt")} la \code{rec\_len} di \code{notes.txt} passa da $20$ a $36$, dato che si prende tutto lo spazio lasciato dal \code{todo.txt}.
+
+\begin{Proposizione}[Ricerca di un file]
+\label{propos-ricerca-file}
+Per cercare un file all'interno di file system il SO ha due scelte:
+\begin{itemize}
+    \item per una ricerca in cartelle piccole si può usare una classica \textbf{ricerca sequenziale}, con costo $\O(n)$
+    \item per una ricerca in cartelle più grandi invece è necessario creare un \textbf{hash tree}, con costo $\O(\log n)$
+\end{itemize}
+\end{Proposizione}
+
+\subsection{Esericizi di riepilogo}
+
+Vediamo ora 3 esercizi di riepilogo riguardo la gestione fisica del file system.
+
+\subsubsection*{Dove si trova l'inode 12?}
+
+Preso il nostro classico disco con blocchi da $\SI{4}{KB}$ e inode da $\SI{256}{B}$ (con quindi $16$ inode per blocco), una inode table al blocco 3 e dei settori da $\SI{512}{B}$, vogliamo determinare in quale blocco, a quale offset e in quale settore si trova l'inode 12.
+
+Risolvere questo esercizio è molto semplice. Infatti, non ci serve far altro che utilizzare le formule che abbiamo visto quando abbiamo parlato della inode table. Troviamo quindi che:
+\begin{align*}
+\text{blocco}  &= 3 + (12 / 16) = 3 + 0 = 3 \\
+\text{offset}  &= (12 \bmod 16) \times 256 = 12 \times 256 = 3072 \\
+\text{settore} &= \text{blocco} \times 8 + \text{offset}/512 = 3 \times 8 + 3072/512 = 24 + 6 = 30
+\end{align*}
+
+Concludiamo dunque che l'inode 12 si trova al \textbf{blocco} $\bm{3}$, al \textbf{byte} $\bm{3072}$ e al \textbf{settore} $\bm{30}$.
+
+\subsubsection*{Dove si trova il byte?}
+
+Preso sempre il nostro disco classico, dove ogni inode ha 15 puntatori (12 diretti, 1 singolo indiretto, 1 doppio indiretto e uno triplo indiretto), vogliamo determinare dove si trova il byte $5.000.000$ di un file.
+
+Per capire dove si trova questo byte cerchiamo innanzitutto il suo blocco logico e il suo offset:
+\begin{align*}
+\text{blocco logico} &= 5.000.000/4092 = 1220 \text{ (ovviamente anche qui divisione intera)} \\
+\text{offset} &= 5.000.000 \bmod 4092 = 2880
+\end{align*}
+
+Ora che sappiamo in quale blocco si trova e con quale offset ci chiediamo: quale puntatore punta a questo byte? Dato che i puntatori diretti sono 12 possono puntare solo dal blocco $0$ all' $11$. Il puntatore singolo indiretto può puntare fino a $1024$ blocchi, dunque arriva fino al blocco $1035$, comunque insufficiente. Sarà dunque il puntatore doppio indiretto a contenere il puntatore al nostro byte. Questo puntatore sappiamo che punta a una pagina di puntatori che ne punta a un'altra piena di puntatori a dei blocchi. Dobbiamo dunque ora capire quale coppia di puntatori è quella che noi cerchiamo per arrivare al nostro byte.
+
+Per capire il primo puntatore ci basta prendere il nostro blocco, che sarà il blocco $184$ ($1220-1036$) individuato da questi puntatori doppi indiretti, e dividerlo per $1024$. Troviamo quindi che il primo puntatore che cerchiamo è quello all'indice $0$. Per quanto riguarda il secondo puntatore, dobbiamo trovare invece il resto della divisone, che è ovviamente $184$. Dunque, per trovare il nostro byte $5.000.000$, non ci basta che prendere il \textbf{puntatore doppio indiretto}, che ci porta a un blocco di puntatori, prendere in questo blocco il puntatore $\bm{0}$, che ci porta in un altro blocco di puntatori, e prendere in quest'altro blocco il puntatore $\bm{184}$.
+
+\subsubsection*{Un disco più grande}
+
+Ipotizziamo ora invece di implementare un disco più grande, con $\SI{1}{GB}$ di memoria, blocchi da $\SI{4}{KB}$ e inode da $\SI{256}{B}$, con un totale di $65.536$ inode (uno per ogni $\SI{16}{KB}$ del disco). Per semplificare i calcoli, ragioniamo con un unico grande block group. Vogliamo determinare quanto spazio del disco è destinato ai metadati e quanto invece agli effettivi dati utente.
+
+Dato che abbiamo un solo block group, avremo un solo superblocco, una sola inode bitmap, una sola data bitmap e una sola inode table. Vediamo quanto occupano:
+\begin{itemize}
+    \item Il superblocco occupa sempre un blocco
+    \item La inode bitmap occupa solo $2$ blocchi, dato che deve conservare $65.536$ bit, ossia $8192$ byte in blocchi da $\SI{4}{KB}$
+    \item La data bitmap invece ne occupa $8$ di blocchi, dato che deve conservare $262.144$ bit ($\SI{1}{GB} / \SI{4}{KB}$)
+    \item La inode table, infine, occupa ben $4096$ blocchi, dato che deve supportare $65.536 \times 256$ byte (ossia $\SI{16}{MB}$) in blocchi da $\SI{4}{KB}$
+\end{itemize}
+
+In totale per i metadata usiamo quindi $4107$ blocchi, che corrispondono all'$\bm{1.6 \%}$ del disco.
+
+\section{Operazioni sul disco}
+
+\subsection{Blocchi coinvolti in un'operazione}
+
+Ora che sappiamo come sono gestiti i file all'interno del disco ci chiediamo quanto costi effettivamente un'operazione (una read o una write ad esempio) in termini di blocchi letti. Infatti, per come è strutturato il disco, è facile notare che per effettuare una semplice read di un byte non basti leggere solo il blocco relativo a quel byte, ma sia necessario invece leggere più blocchi diversi che ci permettono di arrivare a quel byte.
+
+Ci chiediamo quanto costino queste operazioni in termini di blocchi letti perché ogni lettura di un blocco ha un costo non indifferente. In un HDD sappiamo che una lettura ha un costo di circa $\SI{10}{ms}$, dunque effettuare una lettura di un blocco o dieci può rendere una semplice operazione molto più costosa del previsto. Vogliamo dunque capire quand'è che queste operazioni diventano così costose e se c'è un modo per impedirlo.
+
+Per effettuare il conteggio di blocchi letti seguiremo diverse regole per semplificare i calcoli:
+\begin{enumerate}
+    \item Ogni chiamata inizia all'inode $2$, relativo alla directory root "\code{/}"
+    \item In ogni chiamata, un blocco è letto solo una volta, e rimane in RAM finché la chiamata non finisce
+    \item Tutte le write su un blocco sono effettuate tutte insieme alla fine della chiamata
+    \item L'inode di un file aperto rimane in memoria fino alla fine della chiamata
+    \item Tra una chiamata e l'altra tutti i blocchi presenti in RAM vengono cancellati
+\end{enumerate}
+
+\subsection{Lettura di un file}
+
+Per leggere un file si effettua un loop che si divide in tre operazioni:
+\begin{enumerate}[label=\arabic*°]
+    \item Si legge l'inode della cartella in cui ci si trova
+    \item Si legge il data block della cartella in questione 
+    \item Si cerca il record nella tabella del datablock che contiene la prossima cartella lungo il pathname del file che vogliamo 
+\end{enumerate}
+
+Questo loop inizia con la directory root "\code{/}" e finisce quando troviamo il file che vogliamo. Ogni ciclo del loop è una directory del pathname che viene letta, ed è quindi un passo più in profondità verso il file richiesto. Per ogni cartella vengono letti due blocchi: uno per l'inode (si legge quindi uno dei blocchi relativi all'inode table) e uno per il data block.
+
+Per capire meglio come funziona una read ipotizziamo di voler leggere il file \code{/home/Utenti/file.txt}. Per prima cosa, dobbiamo aprire il file. Chiamiamo dunque la funzione \code{open("/home/Utenti/file.txt")}:
+\begin{enumerate}[label=\arabic*°]
+    \item Alla prima iterazione del ciclo vengono effettuate due read dei blocchi: 
+    \begin{itemize}
+        \item La prima read è quella del blocco 3, dove si trova l'inode 2 della directory "\code{/}"
+        \item La seconda read è quella del blocco 7, dove si trova il data block relativo alla directory "\code{/}"
+    \end{itemize}
+    \item Alla seconda iterazione del ciclo viene invece effettuata una sola read, quella del blocco 8 dove si trova il data block relativo alla directory "\code{home}". Non è necessario in questo caso effettuare una read per leggere l'inode di \code{home} dato che questo si trova nello stesso blocco 3 già letto precedentemente (infatti l'inode 10 di \code{home} fa parte del primo blocco dell'inode table, che prende tutti gli inode dallo 0 al 15).
+    \item Alla terza iterazione del ciclo vengono nuovamente effettuate due read:
+    \begin{itemize}
+        \item La prima read è quella del blocco 4, dove si trova l'inode 31 della directory "\code{Utente}"
+        \item La seconda read è quella del blocco 9, dove si trova il data block relativo alla directory "\code{Utente}"
+    \end{itemize}
+    \item Alla quarta e ultima iterazione viene effettuata una sola read, quella del blocco 6, dove si trova il file \code{file.txt} che cercavamo
+\end{enumerate}
+
+In totale effettuiamo dunque 7 accessi ma solo \textbf{6 read} per \textbf{aprire il file}: blocchi 3,7,8,4,9,6. L'accesso che non ha portato a una read in più è stato quello effettuato sul blocco 3 per leggere l'inode della directory "\code{home}", il cui blocco era però già presente in memoria.
+
+Ora che abbiamo aperto il file, vogliamo anche leggerlo. Ipotizziamo di effettuare la chiamata \code{read(fd, buf, 4096)}, dove \code{fd} è il file descriptor del file \code{file.txt}. Per leggere il file dobbiamo prima leggerne l'inode, che si trova sul blocco 6. Una volta letto l'inode, dobbiamo leggere i veri dati del file. Dato che la read richiesta è solo di $\SI{4096}{B}$, e dato che l'offset è a 0, tutti i dati richiesti si trovano su un unico blocco, il blocco 10 (questa informazione la otteniamo ovviamente dall'inode del file). Dunque, una volta aperto il file, è necessaria solo \textbf{una read} per \textbf{leggere il file}. Effettuiamo quindi in totale 7 read per aprire, leggere, e chiudere il file.
+
+Le read richieste per leggere un blocco di un file aumentano con l'aumentare dei livelli dei puntatori: con i puntatori diretti è necessaria solo una read (quella del blocco stesso), con i puntatori singoli indiretti due (blocco di puntatori e blocco del file), con i puntatori doppi indiretti tre e con i puntatori tripli indiretti quattro. 
+
+\begin{Proposizione}[]
+\label{propos-aumento-read}
+Dato che ogni directory lungo il path richiede al più due read, il numero totale di read per una \codeb{open()} è sempre $\bm{\leq 2d + 1}$, dove $d$ è il numero di directory.
+\end{Proposizione}
+
+Notiamo dunque come \textbf{file con percorsi più lunghi} richiedano \textbf{più read} per aprirsi rispetto a altri file con percorsi più brevi.
+
+\subsection{Scrittura di un file}
+
+Leggere un file richiede solo di leggere i record delle diverse directory. Creare/modificare un file, invece, richiede di cambiare diversi record. Vediamo come si comporta il file system in questi due casi.
+
+Ipotizziamo di creare un nuovo file con il comando \code{create("/home/Utente/report.txt")}. Quando questo comando viene eseguito, il file system deve fare diverse cose:
+\begin{enumerate}[label=\arabic*°]
+    \item Deve trovare la directory in cui inserire il file, ossia la directory \code{/home/Utente}. Abbiamo visto prima che questo richiede ben 5 read di blocchi (blocchi 3,7,8,4,9)
+    \item Deve scegliere un inode da assegnare al nuovo file. Questo richiede solo una nuova read, quella del blocco 1 relativo alla inode bitmap. Non è necessario leggere un nuovo blocco della inode table dato che come inode viene scelto per questo file l'inode 3, il primo inode libero, che si trova nel blocco 3 (già in memoria)
+    \item Deve creare un nuovo record contenente le informazioni del file all'interno del data block della directory \code{Utente}. 
+    \item Deve aggiornare il tempo di modifica della directory \code{Utente}. Questa modifica avviene quindi sul blocco 4, dove si trova l'inode 31 relativo alla cartella \code{Utente}. Questo blocco, però, non viene ancora veramente modificato: infatti, per ora le modifiche rimangono tutte in RAM (questo vale anche per tutte le modifiche viste nella inode bitmap, nella inode table e nel data block di \code{Utente}).
+    \item Tutte le modifiche effettuate in RAM vengono salvate sul disco. Avvengono dunque quattro modifiche su quattro blocchi:
+    \begin{itemize}
+        \item Nel blocco 1 viene modificata la inode bitmap
+        \item Nel blocco 3 viene modfiicata la inode table
+        \item Nel blocco 9 viene modificato il data block di \code{Utente}
+        \item Nel blocco 4 viene modificato l'inode 31 relativo alla directory \code{Utente} 
+    \end{itemize}
+\end{enumerate}
+
+In totale dunque abbiamo 6 read (le 5 per arrivare alla directory \code{Utente} e una per leggere la inode bitmap) e 4 write, per un totale di \textbf{10 operazioni sui blocchi}. Tutto ciò per creare un file che, a tutti gli effetti, è ancora vuoto.
+
+Se vogliamo invece eseguire una write con il comando \code{write(fd, buf, 4096)}, allora il file system dovrà:
+\begin{enumerate}[label=\arabic*°]
+    \item Trovare l'inode del file, che però è già in memoria dato che si trova nel blocco 3
+    \item Leggere la data bitmap, effettuando una read sul blocco 2
+    \item Trovare il primo bit pari a 0 disponibile e allocare il blocco corrispondente a quel bit (se ipotizziamo di avere come primo byte \code{00111111} avremo il bit 6 libero che si riferisce quindi al blocco 7 + 6 = 13)
+    \item Riempire il blocco con i 4096 byte in input
+    \item Aggiornare l'inode del file, modificandone il primo puntatore diretto facendolo puntare proprio al blocco 13
+    \item Riscrivere, dalla RAM al disco, il blocco 2 (la data bitmap è stata aggiornata), il blocco 13 e il blocco 3 (anche la inode table è stata aggiornata, dato che abbiamo aggiornato il puntatore)
+\end{enumerate}
+
+In totale dunque abbiamo 1 read e 3 write, per un totale di \textbf{4 operazioni sui blocchi}. Dunque, per creare e scrivere su un file, sono necessarie ben 14 operazioni I/O sui blocchi, il doppio rispetto all'apertura e alla lettura di un file (abbiamo visto prima che per leggere un file erano necessarie solo 7 operazioni). 
+
+\subsection{Caching e buffering}
+
+Ricordiamo la quinta regola che ci siamo imposti all'inizio di questa sezione: "Tra una chiamata e l'altra tutti i blocchi presenti in RAM vengono cancellati". Questo significa che, ogni volta che arriva un comando \code{open()} di un file, dobbiamo effettuare ben 6 read sui blocchi. Dato che spesso, anche se si aprono file differenti, i blocchi letti rimangono più o meno gli stessi (la root inode è sempre aperta, come anche i data block realtivi a questa e i diversi blocchi della inode table), si è pensato di \textbf{lasciare alcuni di questi blocchi fissi in memoria RAM}, così da rendere più veloci le operazioni di apertura/lettura/creazione/scrittura dei file. Questa zona di RAM destinata ai blocchi del disco prende il nome di \textbf{page cache}. Abbiamo già parlato della page cache brevemente quando abbiamo introdotto le letture e scritture dei file sul disco, ma ora vediamo più nel dettaglio come fuzniona e perché è così importante.
+
+Con la page cache, ogni volta che è richiesta la lettura di un blocco da parte del file system il SO, prima di richiedere la lettura sul disco, fa prima un controllo proprio in questa page cache: se il blocco richiesto è già presente in essa, allora viene ritornato subito con un'operazione velocissima (i classici $\SI{100}{ns}$ della RAM). Parliamo in questo caso di \textit{cache hit}. Se invece questo non è presente, è necessario andare sul disco, leggerlo, salvarlo nella page cache e ritornarlo. Parliamo in questo caso di \textit{cahce miss}.
+
+Con la page cache, aprire uno stesso file più volte volte richiede lo stesso numero di read che richiederebbe aprirlo una volta sola, e aprire un file diverso da esso che si trova però nella stessa cartella richiede una sola read in più, dato che tutto il percorso per arrivare alla loro cartella in comune è già salvato. Diventa così evidente il tempo salvato grazie all'implementazione della page cache. ù
+
+Oltre alla page cache, esistono anche altre due cache:
+\begin{itemize}
+    \item L'\textbf{inode cache}, che salva gli inode già decodificati nella struttura classica degli inode (rendendo così la lettura/modifica degli inode molto più veloce)
+    \item La \textbf{dentry cache} (directory entry cache), che invece salva in una tabella le informazioni tipo \mbox{"(2, "home") -> 10"}, che ci dicono in questo caso che la directory con inode 10 di nome "\code{home}" si trova nella directory con inode 2 
+\end{itemize}
+
+Ovviamente, avendo la cache un numero massimo di pagine, quando questa si riempie è necessario eliminare dei blocchi. In questo caso viene utilizzato la policy \textbf{LRU} (least recently used), che rimuove il blocco che è stato utilizzato il più tardi pssibile nel tempo. \\
+Linux, per cercare di ridurre al minimo le read sul disco e allo stesso tempo dare al programma la memoria di cui ha bisogno, gestisce la propria cache in modo \textit{dinamico}: la aumenta quando il programma non ha bisogno di tanta RAM, e la diminuisce quando invece ne ha bisogno.
+
+La page cache, però, non funziona solo con le read, ma anche con le write. Infatti, questa è alla base di un processo che prende il nome di \textbf{write buffering}. In poche parole, il SO, ogni volta che c'è una \code{write}, copia i byte che l'utente vorrebbe scrivere sul disco nella cahce page, marcando le pagine che li contengono come \textbf{sporche} (ossia con dati che devono ancora andare sul disco), scrivendo tutti i byte in una botta sola più tardi. Ritornando all'esempio di prima, tramite il write buffering le 7 write vengono effettuate tutte insieme in un secondo momento, e diventano solo 6, dato che due write erano sullo stesso blocco (il blocco 3, quello della inode table). Questo è uno dei tre benefici del write buffering:
+\begin{enumerate}
+    \item \textbf{Unisce} più write sullo stesso blocco in un'unica write (come abbiamo appena visto)
+    \item \textbf{Elimina} le write inutili (due write che modificano lo stesso byte sono unite in un unica write, la seconda, che avrebbe di fatto sovrascritto la prima)
+    \item Permette di \textbf{schedulare} il flush (ossia la scrittura da RAM a disco) così da ridurre il movimento della testina dell'HDD o per scrivere pagine dell'SSD in gruppi più grandi.
+    \item Rende \textbf{più veloci} anche i singoli programmi, che possono effettuare le write in microsecondi 
+\end{enumerate}
+
+Ovviamente il rischio rimane quello di avere dati pensati per essere salvati in modo permanente in RAM, che è invece una memoria volatile. Per questo motivo ricordiamo la funzione \codeb{fsync} che permette di trasferire in un istante tutte le pagine sporche dalla memoria RAM al disco. Comunque, anche senza queste chiamate il SO trasferisce una pagina sporca dalla RAM al disco dopo circa 30 secondi da quando è stata scritta.
+
+\subsection{Gestione dei crash}
+
+Abbiamo visto come il comando \code{create} si divida in 4 diverse write: una per l'inode bitmap, una per il nuovo inode nella inode table, una per i data block veri e propri e una per l'inode della directory padre. Dato che il disco effettua queste write una ad una, un crash del sistema tra l'inizio e la fine delle 4 write porta il file system in uno stato detto \textbf{inconsistente} (ossia uno stato in cui ad esempio è possibile avere ad esempio una inode bitmap con un bit segnato riferito a un inode in realtà libero). 
+
+Per evitare di entrare in questo stato Linux ha un comando, \codeb{fsck}, che effettua dopo un crash un'analisi dell'intera struttura del disco per controllare:
+\begin{itemize}
+    \item che ogni inode segnato come usato è effettivamente raggiungibile da una directory, e che ogni directory entry si riferisca a un inode effettivamente in uso
+    \item che ogni link count (ossia il numero di riferimenti a un inode) sia uguale al numero di nomi che si riferiscano al rispettivo inode
+    \item che nessun blocco appartenga a due file diversi e che il numero di blocchi liberi sia uguale al numero di blocchi liberi segnato dalla data bitmap
+\end{itemize}
+
+Questo comando, però, è molto costoso. Dato che deve leggere \textit{tutti i metadati} sul disco, in un disco da $\SI{1}{TB}$ che lavora a $\SI{100}{MB/s}$ questo comando richiede $\SI{10e12}{B}/\SI{10e8}{B/s} = 10^4 s \approx 2.8$ ore, e peggiora aumentando la dimensione del disco. 
+
+Proprio perché il comando \code{fsck} è troppo lento nasce una nuova idea. Si lascia una piccola parte riservata del disco, che prende il nome di \textbf{Journal}, nella quale, prima di modificare definitamente il file system, sono registrate tutte le modifiche che dovrebbero essere effettuate. Solo una volta che tutte queste modifiche sono state scritte sul Journal, il file system scrive il blocco \code{TxE}, un blocco che si trova all'inzio del Journal e che dà inizio alla trascrizione. Una volta scritto il blocco \code{TxE}, il filesystem viene aggiornato effettivamente con le modifiche scritte sul Journal, e una volta che queste sono finite la trascrizione è marcata come completata e il Journal può essere riutilizzato per una transizione successiva. Per capire perché con questo Journal non c'è alcun rischio di stato inconsistente analizziamo due possibili scenari:
+\begin{enumerate}
+    \item Se il crash avviene prima che \code{TxE} venga scritto sul disco allora il Journal ha, al proprio interno, una transizione incompleta, che viene ignorata dal disco una volta riavviato, mantenendo quindi il vecchio file system (che era sicuramente corretto)
+    \item Se il crash avveine dopo aver scritto \code{TxE} sul disco (ossia dopo il commit), allora il disco sa che la transizione era iniziata ma non finita, dunque può rieffettuarla totalmente da capo eseguendo gli step salvati nel Journal (questa operazione prende il nome di \textit{replay})
+\end{enumerate}
+
+In entrambi casi notiamo dunque come il crash non generi nessuno stato inconsistente all'interno del file system. Questa idea dunque funziona, ma non è perfetta. Infatti, per ogni operazione il file system è costretto a effettuare una doppia write: una sul Journal e una sul disco vero e proprio. Nonostante ciò, il Journaling rimane comunque abbastanza veloce. Infatti, queste scritture in più sono sequenziali (molto veloci negli HDD), e inoltre il kernel può decidere di creare una singola transizione raggrupando al suo interno più operazioni, anche diverse tra loro. Per questo motivo il Journaling rimane una scelta migliore rispetto all'\code{fsck}, che invece ad ogni crash richiede un tempo lunghissimo per controllare che il disco non sia danneggiato.
+
+\NB La funzione \code{fsync} con il Journaling non si accontenta di aver scritto i dati nel Journal, ma aspetta che che il commit della transizione sia completato per confermare che i dati siano effettivamente sul disco.
+
+In \code{ext3} e \code{ext4} esistono in particolare tre modalità di Journaling:
+\begin{enumerate}
+    \item Modalità \textbf{writeback}: in questa modalità vengono salvati nel Journal solo i metadati, mentre i dati effettivi sono scritti direttamente sul disco senza alcuna precauzione, senza impostare alcun ordine tra il commit dei metadati e la scrittura dei dati effettivi. Questa modalità è la più veloce ma anche la meno sicura, dato che è possibile aver commitato dei metadati con all'interno delle informazioni riguardanti dei dati che invece non sono stati scritti sul disco a causa di un crash
+    \item Modalità \textbf{ordered}: in questa modalità vengono salvati nel Journal solo i metadati, mentre i dati effettivi vengono scritti direttamente sul disco, e questi devono essere scritti prima che avvenga il commit dei metadati. Questa modalità è più lenta della precedente ma anche più sicura. Infatti, in questo caso, se il commit dei metadati è effettivamente confermato allora siamo sicuri che le informazioni che questi contengono sono corrette, dato che tutti i dati a cui si riferiscono sappiamo che sono sicuramente sul disco. Rimane però il problema che la scrittura dei dati sul disco sia parziale a causa di un crash, generando situazioni indesiderate.
+    \item Modalità \textbf{Journal}: in questa modalità sia metadati che dati vengono salvati sul Journal. È la modalità più lenta, ma anche la più sicura. 
+\end{enumerate}
+
+La modalità ordered è quella che offre un compromesso migliore, ed è quella che sui dispositivi Linux con file system \code{ext3} o \code{ext4} è selezionata come default. Per il file system \code{ext2}, invece, la crash recovery è gestita dal comando \code{fsck}.
+
 
 
 
