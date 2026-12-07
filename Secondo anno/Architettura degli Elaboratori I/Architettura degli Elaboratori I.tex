@@ -3193,7 +3193,7 @@ Il \textbf{throughput} è il numero di token completati da un sistema in un cert
 
 Vediamo un esempio banale per capire bene queste nuove definizioni.
 
-Ipotizziamo di avere un pasticciere che vuole cucinare dei biscotti. Sa che per preparare i biscotti ci mette 5 minuti, e che per cuocerli ce ne mette 15. Senza parallelismo, il suo sistema avrebbe una latenza pari a $20$ minuti (inizia a preparare i biscotti a tempo $t = 0$ e questi sono cotti solo a tempo $t = 20$), e un throughput pari a $3$ teglie di bischotti per ora. 
+Ipotizziamo di avere un pasticciere che vuole cucinare dei biscotti. Sa che per preparare i biscotti ci mette 5 minuti, e che per cuocerli ce ne mette 15. Senza parallelismo, il suo sistema avrebbe una latenza pari a $20$ minuti (inizia a preparare i biscotti a tempo $t = 0$ e questi sono cotti solo a tempo $t = 20$), e un throughput pari a $3$ teglie di biscotti per ora. 
 
 A questo punto, proviamo ad aggiungere il parallelismo spaziale. Per farlo, il pasticciere deve invitare un suo amico per aiutarlo a sfornare biscotti. Con questo suo amico il nostro sistema aumenta notevolmente il suo throughput, che passa da $3$ teglie all'ora a ben $6$ teglie all'ora, ma la sua latenza rimane invariata. Infatti, anche se chiamassimo 500 pasticcieri a lavorare, il tempo totale richiesto per fare i biscotti rimane sempre quello: $5$ minuti per la preparazione e $15$ per la cottura. 
 
@@ -3225,7 +3225,7 @@ Parallelismo spaziale e temporale (2 cuochi) & $30$ minuti & $8$ teglie all'ora 
 \end{itemize}
 \end{Proprieta}
 
-\subsection{Pipeling nei circuiti logico}
+\subsection{Pipelining nei circuiti logici}
 
 Analizziamo il seguente circuito logico:
 
@@ -3234,7 +3234,7 @@ Analizziamo il seguente circuito logico:
 \includegraphics[width=0.6\textwidth]{Esercizio pipelining 1.png}
 \end{figure}
 
-Ipotizzando di avere in questo circuito $t_{pcq} = \SI{15}{pc}$, $t_{\text{gate}_{pd}} = \SI{40}{pc}$ e $t_{\text{setup}} = \SI{65}{ps}$, vogliamo determinare:
+Ipotizzando di avere in questo circuito $t_{pcq} = \SI{15}{ps}$, $t_{\text{gate}_{pd}} = \SI{40}{ps}$ e $t_{\text{setup}} = \SI{65}{ps}$, vogliamo determinare:
 \begin{itemize}
     \item \textbf{Frequenza massima}
     \item \textbf{Latenza} (se non specificato intendiamo la latenza massima, ossia quella registrata sul percorso critico) 
