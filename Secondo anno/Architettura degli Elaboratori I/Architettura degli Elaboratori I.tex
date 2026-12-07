@@ -2887,6 +2887,8 @@ Dato che vogliamo rappresentare non $2^{16}$ parole ma $2^{18}$ possiamo anche q
 \includegraphics[width=0.8\textwidth]{Esempio 2 finale.png}
 \end{figure}
 
+\NB Per comodità non sono stati inseriti i bit $WD_{31}, \ldots, WD_0$ in ingresso ad ogni blocco, necessari per la scrittura. Inoltre, sarebbe in realtà necessario un bit in più, che chiamiamo $WE_{\text{total}}$, da mettere in AND con ogni uscita del decoder per decidere se scrivere o meno. Infatti, senza di questo con qualsiasi combinazione di $A_1$ e $A_0$ avverebbe in uno dei quattro blocchi una scrittura, anche quando si vuole solo effettuare una lettura. Anche questo per comodità non è stato inserito dato che avrebbe appesantito di molto lo schema. 
+
 \subsubsection*{Blocco più largo}
 
 Costruiamo una memoria di $\SI{1}{MB}$ con parole da $8$ bit in modalità solo lettura a partire da blocchi di memoria di dimensioni $2^{18} \times 32$.
@@ -3029,13 +3031,13 @@ Partiamo con l'analizzare i limiti dovuti al tempo di setup:
 
 In questo diagramma $T_c$ è il tempo di clock, $t_{pd}$ è il delay di propagazione del circuito combinatorio al centro e $t_{pcq}$ è il tempo di propagazione del primo registro. Per evitare di entrare in uno stato di metastabilità, questo circuito deve rispettare la seguente disequazione:
 \[
-T_c \geq t_{pcq} + t_{pd} + t_{\text{setup}}
+\bm{T_c \geq t_{pcq} + t_{pd} + t_{\text{setup}}}
 \]
 
 Se infatti il tempo di clock fosse più piccolo della somma di questi tre tempi, non faremmo in tempo a ricevere $Q_1$ dal primo registro, a eseguire tutti i calcoli in $CL$ e ad avere $D_2$ stabile per il tempo di setup richiesto dal secondo registro, rischiando dunque di avere un circuito metastabile. Possiamo riscrivere questa disequazione anche in un altro modo:
 
 \[
-\bm{t_{pd} \leq T_c - (t_{pcq} + t_{\textbf{setup}})}
+t_{pd} \leq T_c - (t_{pcq} + t_{\textbf{setup}})
 \]
 
 In questo modo abbiamo a sinistra tutto ciò che riguarda il circuito combinatorio e a destra tutto ciò che riguarda il Flip-Flop e il tempo di clock. Dato che $t_{pcq}$ e $t_{\text{setup}}$ sono determinati dal Flip-Flop e non possono essere modificati da chi fa il circuito, per soddisfare questa disequazione si può solo cercare di modificare $t_{pd}$, andando a cambiare la struttura interna del nostro circuito combinatorio per quanto possibile, o $T_c$, aumentando il tempo di clock.
@@ -3115,13 +3117,13 @@ Partiamo con l'analizzare i limiti dovuti al tempo di setup. Per farlo, ipotizzi
 Per evitare di entrare in uno stato di metastabilità, questo circuito deve rispettare la seguente disequazione:
 
 \[
-T_c \geq t_{pcq} + t_{pd} + t_{\text{setup}} + t_{\text{skew}}
+\bm{T_c \geq t_{pcq} + t_{pd} + t_{\text{setup}} + t_{\text{skew}}}
 \]
 
 Se infatti il tempo di clock fosse più piccolo della somma di questi quattro tempi, non faremmo in tempo a ricevere $Q_1$, a eseguire i calcoli in $CL$, ad avere $D_2$ stabile per il tempo di setup richiesto e a gestire il tempo di skew, rischiando dunque di avere un circuito metastabile. Possiamo riscrivere questa disequazione anche in un altro modo:
 
 \[
-\bm{t_{pd} < T_c - (t_{pcq} + t_{\textbf{setup}} + t_{\textbf{skew}})}
+t_{pd} < T_c - (t_{pcq} + t_{\textbf{setup}} + t_{\textbf{skew}})
 \]
 
 In questo modo avremo sempre a sinistra ciò che riguarda il circuito combinatorio e a destra ciò che riguarda il Flip-Flop, il tempo di clock e il tempo di skew. Anche qui per rispettare questa disequazione non possiamo fare altro che modificare $t_{pd}$ o $T_c$, dato che gli altri tempi sono determinati dal Flip-Flop e non possono essere modificati.
@@ -3146,6 +3148,668 @@ Se infatti avessimo un tempo di hold + un tempo di skew pari o superiore alla so
 \]
 
 In questo modo abbiamo anche qui a sinistra tutto ciò che riguarda il circuito combinatorio e a destra tutto ciò che riguarda il Flip-Flop e il tempo di skew. Anche qui per rispettare questa diseguazione non possiamo fare altro che modificare $t_{cd}$, dato che gli altri tempi sono determinati dal Flip-Flop e non possono essere modificati.
+
+Ricapitolando abbiamo due formule che dobbiamo sempre tenere a mente:
+\begin{itemize}
+    \item $\bm{T_c \geq t_{pcq} + t_{pd} + t_{\text{setup}} + t_{\text{skew}}}$
+    \item $\bm{t_{cd} > t_{\textbf{hold}} + t_{\textbf{skew}} - t_{ccq}}$
+\end{itemize}
+
+Ovviamente, in esercizi dove il tempo di skew non è menzionato basta porre $t_{\text{skew}} = 0$ per farle funzionare correttamente.
+
+\section{Parallelismo}
+
+\subsection{Lavorare in parallelo}
+
+Ogni computer, per poter essere veramente veloce, deve poter lavorare in parallelo. In particolare, esistono due tipi di parallelismo che deve essere in grado di sfruttare: il \textbf{parallelismo spaziale} e il \textbf{parallelismo temporale}.
+
+\begin{Definizione}[Parallelismo spaziale e temporale]
+\label{def-parallelismo-spaziale}
+Il \textbf{parallelismo spaziale} è una tecnica di elaborazione nella quale vengono utilizzate più unità hardware insieme per eseguire una richiesta. \\
+Il \textbf{parallelismo temporale}, invece, è una tecnica di elaborazione nella quale un'attività viene divisa in più fasi sequenziali, così da poter eseguire due richieste quasi in contemporanea (ad esempio, è possibile eseguire due richieste divise in 3 fasi A B C in soli 4 passaggi, dato che non appena la prima richiesta passerà alla fase B la seconda potrà subito partire, essendo l'hardware per eseguire la fase A è già pronto). Questo tipo di parallelismo è anche detto \textbf{pipelining}.
+\end{Definizione}
+
+Per misurare quanto un sistema veramente migliora se sfrutta il parallelismo introduciamo delle nuove definizioni.
+
+\begin{Definizione}[Token]
+\label{def-token}
+Un \textbf{token} è un'unità di elaborazione costituita da un insieme di ingressi che, elaborati da un sistema, producono un corrispondente insieme di uscite. In poche parole un token è una singola unità di lavoro che attraversa il sistema, e che contiene le informazioni necessarie per effettuare una determinata elaborazione.
+\end{Definizione}
+
+\begin{Definizione}[Latenza]
+\label{def-latenza}
+La \textbf{latenza} è il tempo complessivo che passa tra l'ingresso di un token e la produzione della sua corrispondente uscita ($\bm{\textbf{Latenza} = t_{\textbf{uscita}} - t_{\textbf{entrata}}}$). 
+\end{Definizione}
+
+\begin{Definizione}[Throughput]
+\label{def-throughput}
+Il \textbf{throughput} è il numero di token completati da un sistema in un certo intervallo di tempo ($\bm{\textbf{Throughput} = \textbf{Token completati} / \Delta t}$). 
+\end{Definizione}
+
+\begin{Proposizione}[]
+\label{propos-throughput}
+\textbf{Parallelismo} $\implies$ \textbf{aumentiamo il throughput}, dato che riusciamo ad elaborare più token al secondo.
+\end{Proposizione}
+
+Vediamo un esempio banale per capire bene queste nuove definizioni.
+
+Ipotizziamo di avere un pasticciere che vuole cucinare dei biscotti. Sa che per preparare i biscotti ci mette 5 minuti, e che per cuocerli ce ne mette 15. Senza parallelismo, il suo sistema avrebbe una latenza pari a $20$ minuti (inizia a preparare i biscotti a tempo $t = 0$ e questi sono cotti solo a tempo $t = 20$), e un throughput pari a $3$ teglie di bischotti per ora. 
+
+A questo punto, proviamo ad aggiungere il parallelismo spaziale. Per farlo, il pasticciere deve invitare un suo amico per aiutarlo a sfornare biscotti. Con questo suo amico il nostro sistema aumenta notevolmente il suo throughput, che passa da $3$ teglie all'ora a ben $6$ teglie all'ora, ma la sua latenza rimane invariata. Infatti, anche se chiamassimo 500 pasticcieri a lavorare, il tempo totale richiesto per fare i biscotti rimane sempre quello: $5$ minuti per la preparazione e $15$ per la cottura. 
+
+Proviamo quindi a cambiare approccio, aggiungendo il parallelismo temporale piuttosto che quello spaziale. Per farlo, il nostro pasticciere non deve più chiamare nessun suo amico ad aiutarlo: gli basta, infatti, dividere in fasi il suo lavoro. In questo modo, non appena la prima teglia di biscotti viene informata, il pasticciere non deve più aspettare che questa venga cotta per iniziare la seconda, ma può subito, mentre la prima sta cuocendo, iniziare a preparare i prossimi biscotti. In questo modo, il nostro pasticciere riuscirà a fare 4 teglie ogni 60 minuti (ogni teglia impiega in totale $15$ minuti per essere pronta, tranne che per la prima che ne impiega $20$ perché deve iniziare il ciclo), dunque il nostro sistema avrà un throughput pari a $4$ teglie all'ora, ma la latenza aumenta! Infatti, se guardiamo la seconda teglia (e tutte le altre teglie dalla seconda in poi), notiamo che questa inizia a esser preparata a $t = 5$, ma è pronta solo a $t = 35$ (a $t = 20$ viene infornata), dunque abbiamo una latenza pari a $30$ minuti.
+
+Se uniamo i due approcci, arriviamo a un \textbf{throughput} di $\bm{8}$ \textbf{teglie all'ora} ($4$ teglie all'ora con 2 pasticcieri), e una \textbf{latenza} di $\textbf{30}$ \textbf{minuti}. Abbiamo quasi triplicato il throughput inziale, ma abbiamo leggermente aumentato la latenza. Questo significa che sforniamo più teglie all'ora, ma che quando una teglia inizia ad essere preparata ci mette più tempo per esser pronta rispetto a prima.
+
+\begin{center}
+\begin{tabular}{|c|c|c|}
+\hline
+\textbf{Approccio} & \textbf{Latenza} & \textbf{Throughput} \\
+\hline
+Nessun parallelismo & $20$ minuti & $3$ teglie all'ora \\
+\hline
+Parallelismo spaziale (2 cuochi) & $20$ minuti & $6$ teglie all'ora \\
+\hline
+Parallelismo temporale & $30$ minuti & $4$ teglie all'ora \\
+\hline
+Parallelismo spaziale e temporale (2 cuochi) & $30$ minuti & $8$ teglie all'ora \\
+\hline
+\end{tabular}
+\end{center}
+
+\begin{Proprieta}[]
+\label{prop-latenza-throughput}
+\begin{itemize}
+    \item \textbf{Throughput maggiore} $\implies$ \textbf{più dati elaborati nell'unità di tempo}
+    \item \textbf{Latenza minore} $\implies$ \textbf{risposte più veloci} 
+\end{itemize}
+\end{Proprieta}
+
+\subsection{Pipeling nei circuiti logico}
+
+Analizziamo il seguente circuito logico:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Esercizio pipelining 1.png}
+\end{figure}
+
+Ipotizzando di avere in questo circuito $t_{pcq} = \SI{15}{pc}$, $t_{\text{gate}_{pd}} = \SI{40}{pc}$ e $t_{\text{setup}} = \SI{65}{ps}$, vogliamo determinare:
+\begin{itemize}
+    \item \textbf{Frequenza massima}
+    \item \textbf{Latenza} (se non specificato intendiamo la latenza massima, ossia quella registrata sul percorso critico) 
+    \item \textbf{Throughput}
+\end{itemize}
+
+Per calcolare la frequenza massima dobbiamo prima calcolare il tempo di clock massimo. Per farlo ci basta ricordare la disequazione
+
+\[
+T_c \geq t_{pcq} + t_{pd} + t_{\text{setup}} + t_{\text{skew}}
+\]
+
+In questo caso abbiamo $t_{\text{skew}} = \SI{0}{ps}$ e $t_{pd} = t_{\text{gate}_{pd}} \times 3 = \SI{120}{ps}$ (nel percorso critico che va da $A/B/C/F/G$ a $Y$ incontriamo 3 porte logiche), dunque abbiamo \mbox{$T_c \geq 15 + 120 + 65 + 0 = \SI{200}{ps}$}. Dato che vogliamo la frequenza massima poniamo $T_c = \SI{200}{ps}$, e dunque troviamo che \mbox{$f = 1/T_c = 1/\SI{200}{ps} = \SI{5}{GHz}$}.
+
+La latenza in questo caso è anch'essa pari a $\SI{200}{ps}$, dato che il token attraversa tutto il circuito con un solo ciclo di clock (non ci sono registri in mezzo al circuito combinatorio che ritardano l'uscita del token). 
+
+Infine, il throughput è pari a $1/\text{Latenza} = 1/\SI{200}{ps} = 5$ Gtoken al secondo (ogni $\SI{200}{ps}$ abbiamo un token in output, dunque in un secondo completiamo $5$ Gtoken).
+
+Modifichiamo ora leggermente il nostro circuito, e vediamo come cambiano questi tre valori che abbiamo appena calcolato.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Esercizio pipelining 2.png}
+\end{figure}
+
+Abbiamo dunque introdotto due nuovi registri intermedi. Con questi nuovi registri intermedi stiamo, a tutti gli effetti, dividendo il nostro circuito in più stati, ossia stiamo \textbf{effettuando pipelining}.
+
+\begin{Proposizione}[]
+\label{propos-pipelining}
+L'introduzione di più \textbf{registri intermedi} in un circuito logico permette di dividere tale circuito in più stadi, ossia permette di \textbf{effettuare pipelining}.
+\end{Proposizione}
+
+Abbiamo dunque due stadi in questo caso: il primo, quello a sinistra, lo chiamiamo stado $A$, mentre il secondo, quello a destra, stado $B$. Avremo dunque due valori distinti di $t_{pd}$: $t_{pd_A} = \SI{80}{ps}$ (dato che in $A$ attraversiamo al più due porte logiche), e $t_{pd_B} = \SI{40}{ps}$ (dato che in $B$ attraversiamo solo una porta logica). Il nostro tempo di clock non dovrà quindi più essere calcolato su $t_{pd}$ totale, ma solo sul massimo tra i due nuovi $t_{pd}$. Infatti, il clock deve garantire che tutti gli stadi non si trovino in uno stato di metastabilità, e per fare ciò basta considerare lo stadio più lento e verificare che il tempo di clock rispetti la nostra classica disequazione. In questo caso avremo quindi $T_c \geq 15 + 80 + 65 = \SI{160}{ps}$, e dato che vogliamo la frequenza massima avremo proprio $T_c = \SI{160}{ps}$, e dunque $f = 1/T_c = {6.25}{GHz}$.
+
+La latenza in questo caso aumenta: infatti, per avere l'output di un determinato token bisogna aspettare ben due giri di clock (per colpa del registro intermedio). Dunque avremo una latenza pari a $\SI{320}{ps}$. Notiamo anche in questo caso come l'aggiunta di pipelining aumenti effettivamente la latenza.
+
+Infine, il throughput in questo caso non è pari a $1/\text{Latenza}$, ma bensì a $1/T_c$. Infatti, non appena la pipeline viene riempita (ossia non appena iniziano ad entrare più token uno dopo l'altro), ad ogni giro di clock mandiamo in output qualcosa. Questo significa che il throughput è pari a $6.25$ Gtoken al secondo.
+
+Vediamo ora cosa succede se dividiamo il nostro circuito non in due ma in ben 3 stadi:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Esercizio pipelining 3.png}
+\end{figure}
+
+In questo caso abbiamo ben tre stadi, che chiamiamo $A$, $B$ e $C$. Tutti e tre gli stadi hanno un delay di propagazione ($t_{pd}$) pari a $\SI{40}{ps}$ (dato che in tutti e tre gli stadi passiamo solo per una porta logica). Questo significa che il tempo di clock è $15 + 40 + 65 = \SI{120}{ps}$, e che quindi la frequenza è pari a $\SI{8.33}{GHz}$. 
+
+La latenza anche in questo caso aumenta. Infatti, ogni volta che si inserisce un token in input è necessario effettuare ben 3 giri di clock prima di poter ricevere l'output corrispondente. Questo significa che la latenza è pari a $\SI{360}{ps}$.
+
+Infine, il throughput anche in questo caso è pari a $1/T_c$, che corrisponde a $8.33$ Gtoken al secondo.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|}
+\hline
+\textbf{Circuito} & \textbf{Frequenza massima} & \textbf{Latenza} & \textbf{Throughput} \\
+\hline
+Nessun parallelismo & $\SI{5}{GHz}$ & $\SI{200}{ps}$ & $5$ Gtoken al secondo \\
+\hline
+Pipelining con 2 stadi & $\SI{6.25}{GHz}$ & $\SI{320}{ps}$ & $6.25$ Gtoken al secondo \\
+\hline
+Pipeling con 3 stadi & $\SI{8.33}{GHz}$ & $\SI{360}{ps}$ & $8.33$ Gtoken al secondo \\ 
+\hline
+\end{tabular}
+\end{center}
+
+\begin{Proposizione}[Corollario]
+\label{propos-latenza}
+$\textbf{Latenza} = \textbf{N}_{\textbf{stadi}} \cdot T_c$
+\end{Proposizione}
+
+La latenza dunque è possibile che aumenti con l'aumentare del pipelining (ossia degli stadi), e abbiamo visto come questo succeda spesso, ma non è detto! Se infatti riuscissimo a mantenere il prodotto tra numero di stadi e $T_c$ pari al $T_c$ inziale con solo uno stadio (quando c'è solo uno stadio la latenza è proprio pari al $T_c$, dato che $N_{\text{stati}} = 1$), allora avremmo implementato un pipelining senza aumentare la latenza.
+
+\subsection{Esercizi sul pipelining}
+
+Vediamo ora velocemente due esercizi sul pipelining.
+
+Preso un circuito combinatorio diviso in 3 blocchi a cascata (\mbox{$A \longrightarrow B \longrightarrow C$}), racchiuso tra due registri uno in ingresso e uno in uscita (come il primo circuito visto nell'esempio precedente), con i seguenti ritardi di propagazione:
+\begin{itemize}
+    \item $t_{pd_A} = \SI{80}{ps}$
+    \item $t_{pd_B} = \SI{120}{ps}$
+    \item $t_{pd_C} = \SI{60}{ps}$
+    \item $t_{pcq} = \SI{20}{ps}$
+    \item $t_{\text{setup}} = \SI{30}{ps}$
+\end{itemize}
+
+Vogliamo calcolare il \textbf{clock minimo}, la \textbf{frequenza massima}, la \textbf{latenza} e il \textbf{throughput} per:
+\begin{enumerate}
+    \item Circuito senza pipelining
+    \item Circuito con pipelining diviso in 2 stadi (scelti in modo tale da ottimizzare il clock)
+    \item Circuito con pipelining diviso in 3 stadi (uno per blocco)
+\end{enumerate}
+
+Partiamo dalla richiesta $1)$. Sappiamo che il clock minimo lo otteniamo dalla formula \mbox{$T_c = t_{pcq} + t_{pd} + t_{\text{setup}}$}. In questo caso $t_{pd} = t_{pd_A} + t_{pd_B} + t_{pd_C} = 80 + 120 + 60 = \SI{260}{ps}$, dunque $T_c = 20 + 260 + 30 = \SI{310}{ps}$. Dato che la frequenza massima è $1/T_c$, troviamo che $f = 1/T_c = \SI{3.23}{GHz}$. La latenza in questo caso è $N_\text{stati} \cdot T_c$, dunque troviamo che $\text{Latenza} = N_{\text{stati}} \cdot T_c = T_c = \SI{310}{ps}$. Infine, il throughput è pari a $1/T_c$, dato che il nostro cirucito restituisce in output qualcosa ad ogni giro di clock, dunque $\text{Throughput} = 1/T_c = 3.23$ Gtoken al secondo.
+
+Passiamo alla richiesta $2)$. Dobbiamo decidere come dividere il nostro circuito in due stadi. Abbiamo 2 possibilità:
+\begin{enumerate}[label=\Alph*)]
+    \item Stadio 1 $AB$ e Stadio 2 $C$
+    \item Stadio 1 $A$ e stadio 2 $BC$
+\end{enumerate}
+
+La scelta migliore per quanto riguarda l'ottimizzazione del clock è quella che ha il minor $t_{pd}$ massimo scelto tra i propri due stadi. Per quanto riguarda l'opzione A), il $t_{pd}$ massimo è $t_{pd_A} + t_{pd_B} = \SI{200}{ps}$, mentre per l'opzione B) è $t_{pd_B} + t_{pd_C} = \SI{180}{ps}$. Dato che l'opzione B) ha il minor $t_{pd}$ massimo, scegliamo questa opzione.
+
+Abbiamo quindi $T_c = t_{pcq} + t_{pd} + t_{\text{setup}} = 20 + 180 + 30 = \SI{230}{ps}$, $f = 1/T_c = \SI{4.35}{GHz}$, $\text{Latenza} = N_{\text{stati}} \cdot T_c = 2 \cdot 230 = \SI{460}{ps}$ e $\text{Throughput} = 1/T_c = 4.35$ Gtoken al secondo (anche in questo caso, non appena la pipeline si riempe ad ogni giro di clock il circuito manda sempre qualcosa in output).
+
+Passiamo infine alla richiesta $3)$. Abbiamo il nostro circuito in questo caso diviso in 3 stadi che corrispondo ai 3 blocchi $A$, $B$ e $C$. Il delay di propagazione massimo tra questi stadi è $t_{pd_B} = \SI{120}{ps}$. Troviamo quindi che $T_c = 20 + 120 + 30 = \SI{170}{ps}$, $f = 1/T_c = \SI{5.88}{GHz}$, $\text{Latenza} = N_{\text{stati}} \cdot T_c = 3 \cdot 170 = \SI{510}{ps}$ e $\text{Throughput} = 1/T_c = 5.88$ Gtoken al secondo.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Caso} & \textbf{Clock minimo} & \textbf{Frequenza massima} & \textbf{Latenza} & \textbf{Throughput} \\
+\hline
+Nessun pipelining & \SI{310}{ps} & \SI{3.23}{GHz} & \SI{310}{ps} & $3.23$ Gtoken/s \\
+\hline
+Pipelining con 2 stadi & \SI{230}{ps} & \SI{4.35}{GHz} & \SI{460}{ps} & $4.35$ Gtoken/s \\
+\hline
+Pipelining con 3 stadi & \SI{170}{ps} & \SI{5.88}{GHz} & \SI{510}{ps} & $5.88$ Gtoken/s \\
+\hline
+\end{tabular}
+\end{center}
+
+Vediamo ora un altro esercizio. Preso un circuito combinatorio con un ritardo totale $t_{pd} = \SI{600}{ps}$, che può essere diviso in $N$ stadi perfettamente bilanciati (ciascuno quindi con un $t_{pd}$ pari a $\SI{600}{ps}/N$), con un overhead pari a $t_{pcq} + t_{\text{setup}} = \SI{50}{ps}$, vogliamo calcolare il clock minimo, la frequenza massima, la latenza, il throughput e lo \textbf{speedup} (ossia quanto è migliorato il throughput rispetto al primo caso con $N = 1$),  per $N = 1,2,3,6$ e per $N \to \infty$.
+
+Quando $N = 1$ abbiamo $T_c = 50 + 600 = \SI{650}{ps}$, $f = 1/T_c = \SI{1.54}{GHz}$, $\text{Latenza} = N_{\text{stati}} \cdot T_c = \SI{650}{ps}$, $\text{Throughput} = 1/T_c = 1.54$ Gtoken al secondo e $\text{Speedup} = 1 \times$ (dato che non c'è un caso precedente con cui fare il confronto).
+
+Quando $N = 2$ abbiamo $T_c = 50 + 300 = \SI{350}{ps}$, $f = 1/T_c = \SI{2.86}{GHz}$, \mbox{$\text{Latenza} = N_{\text{stati}} \cdot T_c = 2 \cdot 350 = \SI{700}{ps}$}, $\text{Throughput} = 1/T_c = 2.86$ Gtoken al secondo e \mbox{$\text{Speedup} = \text{Throughput}_2 / \text{Throughput}_1 = 2.86/1.54 = 1.86 \times$}.
+
+Quando $N = 3$ abbiamo $T_c = 50 + 200 = \SI{250}{ps}$, $f = 1/T_c = \SI{4}{GHz}$, \mbox{$\text{Latenza} = N_{\text{stati}} \cdot T_c = 3 \cdot 250 = \SI{750}{ps}$}, $\text{Throughput} = 1/Tc = 4$ Gtoken al secondo  e \mbox{$\text{Speedup} = \text{Throughput}_3 / \text{Throughput}_1 = 4/1.54 = 2.6 \times$}.
+
+Quando $N = 6$ abbiamo $T_c = 50 + 100 = \SI{150}{ps}$, $f = 1/T_c = \SI{6.67}{GHz}$, \mbox{$\text{Latenza} = N_{\text{stati}} \cdot T_c = 6 \cdot 150 = \SI{900}{ps}$}, $\text{Throughput} = 1/T_c = 6.67$ Gtoken al secondo e \mbox{$\text{Speedup} = \text{Throughput}_6 / \text{Throughput}_1 = 6.67/1.54 = 4.33 \times$}.
+
+Quando $N \to \infty$ abbiamo $T_c \to 50 + 0 = \SI{50}{ps}$, $f = 1/T_c \to \SI{20}{GHz}$, \mbox{$\text{Latenza} = N_{\text{stati}} \cdot T_c \to \infty$}, $\text{Throughput} = 1/T_c \to 20$ Gtoken al secondo e \mbox{$\text{Speedup} = \text{Throughput}_{\infty} / \text{Throughput}_1 \to 20 / 1.54 = 13\times$}.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|c|}
+\hline
+\textbf{N} & \textbf{Clock minimo} & \textbf{Frequenza massima} & \textbf{Latenza} & \textbf{Throughput} & \textbf{Speedup} \\
+\hline
+$1$ & \SI{650}{ps} & \SI{1.54}{GHz} & \SI{650}{ps} & $1.54$ Gtoken/s & $1 \times$ \\
+\hline
+$2$ & \SI{350}{ps} & \SI{2.86}{GHz} & \SI{700}{ps} & $2.86$ Gtoken/s & $1.86 \times$ \\
+\hline
+$3$ & \SI{250}{ps} & \SI{4}{GHz} & \SI{750}{ps} & $4$ Gtoken/s & $2.6 \times$ \\
+\hline
+$6$ & \SI{150}{ps} & \SI{6.67}{GHz} & \SI{900}{ps} & $6.67$ Gtoken/s & $4.33 \times$ \\
+\hline
+$\to \infty$ & \SI{50}{ps} & \SI{20}{GHz} & $\to \infty$ & $20$ Gtoken/s & $13 \times$ \\
+\hline
+\end{tabular}
+\end{center}
+
+\subsection{Parallelismo spaziale in memoria}
+
+Il parallelismo spaziale diventa fondamentale nella gestione della memoria. Infatti, questa non bisogna immaginarsela come un blocco unico dal quale si può richiedere una parola alla volta, ma piuttosto come tanti piccoli blocchi indipendenti tra loro. Questi blocchi sono detti \textbf{banchi} (già incontrati quando abbiamo parlato di memoria DRAM).
+
+\begin{Definizione}[Banco]
+\label{def-banco}
+Un \textbf{banco} è un pezzo di memoria autonomo.
+\end{Definizione}
+
+Ogni volta che inizia una richiesta, un banco rimane \textit{occupato} per un certo quantitativo di tempo durante il quale non può gestire altre richieste. Tutti i  banchi sono poi sono collegati da uno o più bus che li mette in comunicazione con la CPU. 
+
+Dato che ogni parola all'interno della memoria si trova solo in un banco, bisogna chiedersi: come decidiamo in quale banco va ogni parola? Si potrebbe pensare di dividere semplicemnete la memoria in blocchi, dove tutte le prime parole vanno nel banco $0$, le successive nel banco $1$ e così via, ma questa idea è abbastanza ingenua. Infatti, se così facessimo, una richiesta di più parole consecutive nella memoria andrebbe a colpire sempre lo stesso banco $X$, dato che questo ha tutte le parole una dopo l'altra al suo interno.
+
+Esiste quindi un'altro metodo, chiamato \textbf{interleaving}. L'idea dell'interleaving è semplice: piuttosto che dividere la memoria in $N$ blocchi con tutte le parole consecutive al proprio interno, la si divide in $N$ banchi dove le parole consecutive si trovano in banchi consecutivi. Ad esempio, se abbiamo $16$ parole da dividere in $4$ banchi, nel banco $0$ metteremmeo le parole $0,4,8$ e $12$, piuttosto che le parole $0,1,2$ e $3$. In questo modo riusciamo davvero a sfruttare l'efficacia dei banchi e quindi del parallelismo spaziale.
+
+\subsubsection*{Limitazioni fisiche}
+
+Un sistema che divide la propria memoria in più banchi sicuramente va più veloce, ma ha comunque dei limiti. Infatti, sappiamo che ogni volta che un banco riceve una richiesta questo rimane occupato per un certo tempo $t_{\text{banco}}$, e dato che ogni banco deve comunicare con la CPU attraverso i bus, anche il tempo $t_{\text{bus}}$ impiegato per passare le infomrazioni tra la memoria e la CPU è importante. In particolare, con $N$ banchi e $M$ bus a disposizione, troviamo che
+\[
+\textbf{Throughput} = \min(\frac{N}{t_{\textbf{banco}}}, \frac{M}{t_{\textbf{bus}}})
+\]
+
+Vediamo come cambia il throughput aumentando il numero di banchi e il numero di bus (poniamo $t_{\text{banco}} = \SI{40}{ns}$ e $t_{\text{bus}} = \SI{10}{ns}$):
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Banchi} & \textbf{Bus} & \textbf{I banchi producono} & \textbf{I bus trasportano} & \textbf{Throughput} \\
+\hline
+1 & 1 & 25 Mparole/s & 100 Mparole/s & 25 Mparole/s \\
+1 & 2 & 25 Mparole/s & 200 Mparole/s & 25 Mparole/s \\
+1 & 4 & 25 Mparole/s & 400 Mparole/s & 25 Mparole/s \\
+\hline
+2 & 1 & 50 Mparole/s & 100 Mparole/s & 50 Mparole/s \\
+2 & 2 & 50 Mparole/s & 200 Mparole/s & 50 Mparole/s \\
+2 & 4 & 50 Mparole/s & 400 Mparole/s & 50 Mparole/s \\
+\hline
+4 & 1 & 100 Mparole/s & 100 Mparole/s & 100 Mparole/s \\
+4 & 2 & 100 Mparole/s & 200 Mparole/s & 100 Mparole/s \\
+4 & 4 & 100 Mparole/s & 400 Mparole/s & 100 Mparole/s \\
+\hline
+8 & 1 & 200 Mparole/s & 100 Mparole/s & 100 Mparole/s \\
+8 & 2 & 200 Mparole/s & 200 Mparole/s & 200 Mparole/s \\
+8 & 4 & 200 Mparole/s & 400 Mparole/s & 200 Mparole/s \\
+\hline
+16 & 1 & 400 Mparole/s & 100 Mparole/s & 100 Mparole/s \\
+16 & 2 & 400 Mparole/s & 200 Mparole/s & 200 Mparole/s \\
+16 & 4 & 400 Mparole/s & 400 Mparole/s & 400 Mparole/s \\
+\hline
+32 & 1 & 800 Mparole/s & 100 Mparole/s & 100 Mparole/s \\
+32 & 2 & 800 Mparole/s & 200 Mparole/s & 200 Mparole/s \\
+32 & 4 & 800 Mparole/s & 400 Mparole/s & 400 Mparole/s \\
+\hline
+\end{tabular}
+\end{center}
+
+
+Dato che $t_{\text{banco}}/t_{\text{bus}} = 4$, il limite di banchi utile rispetto al numero di bus è $N = 4M$. Non appena $N > 4M$ il collo di bottiglia diventano i bus, che non riescono più a sostenere l'output dei banchi, e questo è evidente anche nella tabella qui sopra (passare da $16$ a $32$ banchi non cambia nulla, anche quando ci sono ben $4$ bus sostenere il carico di lavoro).
+
+\subsubsection*{Stride}
+
+Tutti questi ragionamenti, però, valgono solo se leggiamo sempre parole consecutive in memoria, ma questo non è ciò che accade in un programma. Esiste infatti una distanza tra gli indirizzi di due accessi consecutivi, che prende il nome di \textbf{stride}. Con $\text{stride} = 1$ si leggono parole consecutive, con $\text{stride} = 2$ una parola si e una no, con $\text{stride} = 4$ una ogni quattro e così via.
+
+Per capire cos'è veramente lo stride prendiamo l'esempio di una matrice con $4$ colonne. Se vogliamo leggere la matrice riga per riga, allora abbiamo $\text{stride} = 1$, dato che le righe tra loro sono consecutive, ma se vogliamo leggere la una sola colonna della matrice, allora abbiamo $\text{stride} = 4$, dato che i diversi indirizzi non sono consecutivi ma tra di loro ci sono ben $3$ indirizzi in più (le $3$ colonne che saltiamo).
+
+Fino ad ora abbiamo sempre ragionato con stride pari a $1$, ma proviamo a vedere come cambiano i calcoli che abbiamo effetuato se poniamo ad esempio $\text{stride} = 2$. In questo caso, leggiamo una parola si e una no, dunque non possiamo usare tutti i banchi, ma useremo solo i banchi $0,2,4,\ldots,N-2$ (questo discorso vale solo se $N$ è pari, dato che se fosse dispari in realtà li useremmo tutti, ma nei nostri esempi useremo sempre un numero $N$ pari). Questo siginfica che con $N$ banchi in realtà usiamo la potenza solo di $N/2$ banchi, dimezzando di fatto il numero di parole al secondo che i banchi sono in grado di generare. Allo stesso modo, con $\text{stride} = 4$ il numero di parole al secondo prodotto dai banchi viene diviso per $4$, e così via.
+
+\begin{center}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{Stride} & \textbf{Banchi in memoria} & \textbf{Banchi usati} & \textbf{Bus} & \textbf{I banchi producono} \\
+\hline
+1 & 16 & 16 & 1 & 400 Mparole/s \\
+1 & 16 & 16 & 2 & 400 Mparole/s \\
+1 & 16 & 16 & 4 & 400 Mparole/s \\
+\hline
+2 & 16 & 8 & 1 & 200 Mparole/s \\
+2 & 16 & 8 & 2 & 200 Mparole/s \\
+2 & 16 & 8 & 4 & 200 Mparole/s \\
+\hline
+3 & 16 & 16 & 1 & 400 Mparole/s \\
+3 & 16 & 16 & 2 & 400 Mparole/s \\
+3 & 16 & 16 & 4 & 400 Mparole/s \\
+\hline
+4 & 16 & 4 & 1 & 100 Mparole/s \\
+4 & 16 & 4 & 2 & 100 Mparole/s \\
+4 & 16 & 4 & 4 & 100 Mparole/s \\
+\hline
+\end{tabular}
+\end{center}
+
+In generale, con $N$ banchi a disposizione è uno stride $s$: \nopagebreak
+
+\[
+\bm{\textbf{Banchi usati} = \frac{N}{\textbf{MCD}(N,s)}}
+\]
+
+\chapter{Circuiti aritmetici}
+
+\section{Building block}
+
+\begin{Definizione}[Building block]
+\label{def-building-block}
+Un \textbf{building block} (blocco digitale) è una componente hardware che riceve uno o più segnali in input, svolge una funzione ben definita e restituisce uno o più output.
+\end{Definizione}
+
+Ne abbiamo già visti tanti di building block, come le semplici porte logiche, i MUX, i decoder, i registri e così via.
+
+\begin{Proprieta}[Proprietà dei building block]
+\label{prop-building-block}
+\begin{enumerate}
+    \item \textbf{Gerarchia}: ogni building block più complesso parte sempre da dei building block più semplici, che a loro volta sono composti da elementi ancora più semplici.
+    \item \textbf{Modularità}: ogni building block deve essere chiaro. Deve dichiarare a priori quali segnali riceve, produce e quali funzioni esegue.
+    \item \textbf{Regolarità}: ogni building block complesso può essere costruito a partire da bulding block più semplici che si ripetono in modo uniforme e ordinato.
+\end{enumerate}
+\end{Proprieta}
+
+Vediamo ora dei nuovi building block che ci permettono di creare dei circuiti aritmetici, ossia dei circuiti che eseguono operazioni matematiche.
+
+\section{Adder}
+
+\subsection{Half Adder e Full Adder}
+
+Per eseguire l'addizione binaria esistono due componenti fondamentali: l'\textbf{Half Adder} e il \textbf{Full Adder}.
+
+\begin{Definizione}[Half Adder e Full Adder]
+\label{def-half-full-adder}
+Un \textbf{Half Adder} (HA) è un circuito combinatorio che, presi due bit $A$ e $B$, restituisce la \textbf{somma} $S$ e il \textbf{riporto} $C_{out}$. \\
+un \textbf{Full Adder} (FA) è un circuito combinatorio che, presi due bit $A$, $B$ e un terzo bit $C_{in}$ restituisce la \textbf{somma} tra i tre bit e il \textbf{riporto} $C_{out}$.
+\end{Definizione}
+
+La differenza tra un Half Adder e un Full Adder è che quest'ultimo permette anche di dare in ingresso un eventuale riporto, magari generato da un altro full adder in una posizione meno significativa. 
+
+\begin{minipage}[c]{0.5\textwidth}
+Entrambi gli Half Adder e i Full Adder si rappresentano con questa specie di trapezio bucato con un + al centro. Si differenziano solo per gli input: infatti, il Full Adder ha in più dell'Half Adder l'input $C_{in}$.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.45\textwidth}
+\centering
+\includegraphics[width=1\textwidth, valign=t]{HA FA.png}
+\end{minipage}
+
+Vediamo le tabelle di verità di questi due building block:
+
+\begin{minipage}[t]{0.46\textwidth}
+    \centering
+    \textbf{Half Adder}
+
+    \vspace{0.3cm}
+
+    \begin{tabular}{cc|cc}
+        $A$ & $B$ & $C_{out}$ & $S$ \\
+        \hline
+        0 & 0 & 0 & 0 \\
+        0 & 1 & 0 & 1 \\
+        1 & 0 & 0 & 1 \\
+        1 & 1 & 1 & 0 \\
+    \end{tabular}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.50\textwidth}
+    \centering
+    \textbf{Full Adder}
+
+    \vspace{0.3cm}
+
+    \begin{tabular}{ccc|cc}
+        $C_{in}$ & $A$ & $B$ & $C_{out}$ & $S$ \\
+        \hline
+        0 & 0 & 0 & 0 & 0 \\
+        0 & 0 & 1 & 0 & 1 \\
+        0 & 1 & 0 & 0 & 1 \\
+        0 & 1 & 1 & 1 & 0 \\
+        1 & 0 & 0 & 0 & 1 \\
+        1 & 0 & 1 & 1 & 0 \\
+        1 & 1 & 0 & 1 & 0 \\
+        1 & 1 & 1 & 1 & 1 \\
+    \end{tabular}
+\end{minipage}
+
+Da queste due tabelle della verità troviamo le seguenti equazioni:
+\begin{itemize}
+    \item Per gli Half Adder $\bm{S = A \oplus B}$ e $\bm{C_{out} = AB}$
+    \item Per i Full Adder $\bm{S = A \oplus B \oplus C_{in}}$ e $\bm{C_{out} = AB + AC_{in} + BC_{in}}$
+\end{itemize}
+
+\begin{minipage}[c]{0.6\textwidth}
+Da queste equazioni riusciamo facilmente a capire come creare un Full Adder a partire da 2 Half Adder. Infatti, non ci basta che prendere un Half Adder dove sommiamo $A$ e $B$ e sommare il risultato a $C_{in}$, per generare $S$, e per generare $C_{out}$ basta prendere il $C_{out}$ del primo Half Adder (che ci darà $AB$) e metterlo in OR con il $C_{out}$ del secondo Half Adder (che ci darà $(A + B) C_{in} = AC_{in} + BC_{in}$)
+\end{minipage}\hfill
+\begin{minipage}[c]{0.35\textwidth}
+\centering
+\includegraphics[width=1\textwidth, valign=t]{FA da HA.png}
+\end{minipage}
+
+\subsection{CPA}
+
+\begin{Definizione}[CPA]
+\label{def-CPA}
+Un \textbf{CPA} (\textbf{Carry Propogate Adder}) è un circuito che, prese due parole $A$ e $B$ in input e un eventuale riporto $C_{in}$, ne restituisce la \textbf{somma} $S$ e l'eventuale riporto $C_{out}$, gestendo i diversi riporti interni. 
+\end{Definizione}
+
+\begin{minipage}[c]{0.6\textwidth}
+Un CPA è dunque un Full Adder che non somma due bit ma due parole. Viene rappresentato come un Full Adder classico ma A e B in questo caso non sono dei semplici bit ma delle sequenze di bit.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.35\textwidth}
+\centering
+\includegraphics[width=1\textwidth, valign=t]{CPA.png}
+\end{minipage}
+
+\begin{Proprieta}[Tipi di CPA]
+\label{prop-tipi-CPA}
+Esistono 3 tipi di CPA:
+\begin{itemize}
+    \item \textbf{Ripple-Carry} (il più lento)
+    \item \textbf{Carry-Lookahead} (veloce)
+    \item \textbf{Prefix} (il più veloce)
+\end{itemize}
+\end{Proprieta}
+
+\subsubsection*{Ripple-Carry Adder}
+
+Il \textbf{Ripple-Carry Adder} è il più intuitivo di tutti: prende $N$ Full Adder e li mette in fila, usando per l'n-esimo FA l'n-esimo bit della parola $A$ e di $B$ come input da sommare, e come $C_{in}$ il $C_{out}$ del precedente. Il ritardo di questo adder si calcola con questa formula:
+\[
+\bm{t_{\textbf{RCA}} = N t_{FA}}
+\]
+
+dove $t_{FA}$ è il ritardo di un singolo Full Adder. Per questo è il più lento: usando $N$ Full Adder in modo sequenziale deve moltiplicare il ritardo di ognuno per il numero di bit delle parole che somma.
+
+\subsubsection*{Carry-Lookahead Adder}
+
+Il \textbf{Carry-Lookahead Adder} (o \textbf{CLA}) invece ragiona in modo diverso. Per cercare il riporto di una posizione, piuttosto che aspettare che venga calcolato dal FA precedente come fa il Ripple-Carry, ogni Full Adder cerca di calcolarselo da solo, così da poter sommare subito i propri bit senza dover aspettare che quello prima di lui abbia finito. Per farlo parte da un osservazione molto importante: il $C_{out}$ di un FA può valere $1$ solo in due casi:
+\begin{itemize}
+    \item Se questo \textit{genera} il riporto, ossia genera $C_{out} = 1$ indipendentemente dal $C_{in}$ che ha in ingresso
+    \item Se questo \textit{propaga} il riporto, ossia genera $C_{out} = 1$ solo se riceve in input $C_{in} = 1$.
+\end{itemize}
+
+Definiamo dunque due nuovi segnali: $G_i$ e $P_i$. $G_i$ ci dice se la colonna i-esima \textit{genera} un riporto indipendentemente dal riporto che ha in ingresso, mentre $P_i$ ci dice se questa colonna \textit{propaga} un eventuale riporto che le viene dato in ingresso. Dato che una colonna i-esima può generare un riporto solo se $A_i = B_i = 1$ (solo $1 + 1$ genera un riporto $C_{out} = 1$, se non consideriamo $C_{in}$), troviamo che $G_i = A_i B_i$. Invece, dato che una colonna per propagare un riporto necessita solo di $A_i = 1$ o $B_i = 1$ (se abbiamo $C_{in} = 1$ allora abbiamo $1 + A_i + B_i$, dunque ci basta che uno dei due bit valga $1$ per generare un riporto $C_{out} = 1$), troviamo che $P_i = A_i + B_i$. Da queste due equazioni troviamo che:
+\[
+\bm{C_{out_i} = G_i + P_i C_{out_{i-1}}}
+\]
+
+Infatti, se $G_i = 1$ allora la nostra colonna genera un riporto, mentre se $P_i = 1$ allora questa genera un riporto solo se lo riceve dalla colonna precedente (lo propaga, appunto).
+
+Ora che abbiamo visto i concetti di generare e propagare il riporto per una singola colonna, è il momento di estendere questo concetto a un blocco di $k$ bit. Chiamiamo $G_{i:j}$ il segnale \textit{block generate}, che vale 1 quando il (che in questo esempio va dalla colonna $j$ alla colonna $i$), nel suo insieme, genera un riporto, e $P_{i:j}$ il segnale \textit{block propagate}, che vale 1 quando il blocco, nel suo insieme, propaga un riporto. In generale abbiamo 
+\begin{align*}
+G_{i:j} &= G_i + P_i(G_{i-1} + P_{i-1}(\ldots + G_{j+1} + P_{j+1} G_j)) \\
+P_{i:j} &= P_i + P_{i-1} + \ldots + P_{j+1} + P_j 
+\end{align*}
+
+Per quanto riguarda $G_{i:j}$, un blocco genera un riporto solo se l'ultima colonna lo genera ($G_i$), o se l'ultima colonna lo propaga e quella prima lo genera ($P_i G_{i-1}$), o se lo propaga, quella prima lo propaga e quella ancora prima lo propaga ($P_i P_{i-1} G_{i-2}$) e così via. Per quanto riguarda $P_{i:j}$, semplicemente un blocco propaga un riporto solo se tutte le colonne al suo interno lo propagano. Da queste due equazioni troviamo ovviamente he:
+\[
+\bm{C_{out_i} = G_{i:j} + P_{i:j} C_{out_{j-1}}}
+\]
+
+Tramite questi blocchi, possiamo creare una CLA da 32 bit (ossia che prende in input parole da 32 bit) usando dei blocchi da 4 bit l'uno, dove il $C_{in}$ dell'i-esimo blocco è il $C_{out}$ dell'(i-1)-esimo, i cui riporti possiamo calcolarli senza dover aspettare che tutti i Full Adder eseguano le loro somme. 
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\textwidth, valign=t]{Dentro blocco.png}
+    \caption{Zoom dentro un blocco da 4 bit}
+    \label{fig-dentro-blocco-4-bit}
+\end{figure}
+
+Per eseguire una somma di due parole a 32 bit con una CLA ci serve, nell'ordine:
+\begin{enumerate}[label=\arabic*°]
+    \item Calcolare $G_i$ e $P_i$ per ogni colonna
+    \item Calcolare $G$ e $P$ per ogni blocco da $k$ bit
+    \item Calcolare $C_{out}$ ed eseguire le somme dentro i blocchi (queste due operazioni avvengono in parallelo, non essendo più connesse tra loro)
+    \item Calcolare la somma del blocco più significativo
+\end{enumerate}
+
+In generale, per una CLA da $N$ bit con blocchi da $k$ bit troviamo che:
+\[
+\bm{t_{\textbf{CLA}} = t_{pg} + t_{{pg}_{\textbf{blocco}}} + (N/k-1)t_{\textbf{AND, OR}} + kt_{FA}}
+\]
+
+dove $t_{pg}$ è il tempo per calcolare tutti i $G_i$ e $P_i$ e $t_{{pg}_{blocco}}$ è il tempo per generare tutti i $G_{i:j}$ e $P_{i:j}$ (ossia $(k-2) t_{\text{gate}}$). In generale, $t_{\text{CLA}} < t_{\text{RCA}}$ quando parliamo di adder con numero di bit $N > 16$ (dato che $t_{FA} >t_{\text{gate}}$).
+
+\subsubsection*{Prefix Adder}
+
+Il \textbf{Prefix Adder} è un adder che calcola in parallelo i diversi segnali $G$ e $P$ cumulativi, che prendono il nome di \textit{prefix} appunto, su intervalli sempre crescenti, in modo da determinare velocemente il riporto di una colonna. In poche parole, posto $G_{-1} = C_{in}$ e $P_{-1} = 0$, diciamo che $C_{i-1} = G_{i-1:-1}$, dove $G_{i-1:-1}$ è proprio il prefisso, ossia il segnale cumulativo che descrive il riporto dalla colonna $-1$ (quella iniziale) fino alla colonna $i-1$ stessa. Troviamo quindi che $S_i = A_i \oplus B_i \oplus C_{i-1} = A_i \oplus B_i \oplus G_{i-1:-1}$. Il nostro obiettivo ora è quello di trovare un metodo veloce per calcolare tutti questi prefissi $G_{i-1:-1}$.
+
+Prendiamo un intervallo $i:j$, e dividiamolo in due intervalli: l'intervallo superiore $i:k$ e l'intervallo inferiore $k-1:j$. Troviamo che $G_{i:j} = G_{i:k} + P_{i:k} G_{k-1:j}$ e che $P_{i:j} = P_{i:k} P_{k-1:j}$. Con queste due formule non diciamo altro che una cosa semplice: il blocco $i:j$ genera un riporto o se lo genera il blocco $i:k$ oppure se lo genera il blocco $k-1:j$ e il blocco $i:k$ lo propaga, e questo propaga un riporto solo se entrambi i blocchi $i:k$ e $k-1:k$ lo propagano.
+
+Fatto questo preambolo, arriva ora l'idea alla base dei prefix adder: se noi iniziamo a ragionare non subito con i prefissi ma prima con intervalli piccoli, da un bit, poi da due, poi da 4 e così via, in $\log_2 N$ operazioni riusciamo a calcolarci tutti i prefissi $G_{i-1:-1}$. Infatti, dai gruppi da un bit possiamo calcolarci quelli da 2 bit, usando proprio questo ragionamento che abbiamo appena visto dove dividavamo gli intervalli in intervalli superiori e intervalli minori, e poi dai gruppi da 2 bit possiamo calcolarci quelli da 4, da 8 e così via. 
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{16 bit prefix adder.png}
+\caption{16 bit Prefix Adder}
+\label{fig-16-bit-prefix-adder}
+\end{figure}
+
+In questa figura abbiamo un 16 bit Prefix Adder. Notiamo che ci sono $6$ livelli in totale:
+\begin{enumerate}[label=\arabic*°]
+    \item A questo livello si calcolano i diversi $G_i$ e $P_i$ di ogni colonna (i blocchi da un bit)
+    \item A questo livello si calcolano i blocchi da 2 bit
+    \item A questo livello si calcolano i blocchi da 4 bit
+    \item A questo livello si calcolano i blocchi da 8 bit
+    \item A questo livello si calcolano i blocchi da  fino a 15 bit, il cui valore $G_{i:-1}$ è proprio il prefisso che volevamo calcolarci
+    \item A questo livello si calcolano le somme di ogni Full Adder
+\end{enumerate}
+
+Abbiamo dunque 6 livelli totali, di cui 4 ($\log_2 16$) sono utilizzati per calcolarci i diversi prefissi. Una volta calcolati, all'ultimo livello non ci basta che fare uno XOR a 3 ingressi con $A_i$, $B_i$ e $G_{i-1:-1}$.
+
+In generale, per un Prefix Adder da $N$ bit troviamo che:
+\[
+\bm{t_{\textbf{PA}} = t_{pg} + \log_2 N(t_{pg_{\textbf{prefisso}}}) + 2t_{\textbf{XOR}}}
+\]
+
+dove $t_{pg}$ è il tempo per calcolare tutti i $G_i$ e i $P_i$ e $t_{pg_{\text{prefisso}}}$ è il tempo per calcolare tutti i prefissi.
+
+\subsubsection*{Confronto tra i vari tipi di CPA}
+
+Per capire quanto davvero cambia la velocità tra i diversi tipi di CPA vediamo un esempio. 
+
+Preso un CPA che somma due parole da 32 bit, vogliamo studiare i tempi impiegati per fare questa somma da un Ripple-Carry Adder, da una CLA divisa in blocchi da 4 bit e da un Prefix Adder, ipotizzando di avere $t_{\text{gate}} = \SI{100}{ps}$ e $t_{FA} = \SI{300}{ps}$.
+
+Troviamo che:
+\begin{align*}
+t_{RCA} &= N t_{FA} = 32 \cdot 300 = \SI{9.6}{ns} \\
+t_{CLA} &= t_{pg} + t_{pg_{\text{blocco}}} + (N/k - 1) t_{AND, OR} + k t_{FA} = 100 + 600 + 7 \cdot 200 + 4 \cdot 300 = \SI{3.3}{ns} \\
+t_{PA} &= t_{pg} + \log_2 N (t_{{pg}_{prefisso}}) + 2t_{XOR} = 100 + \log_2 32 \cdot 200 + 200 = 100 + 1000 + 200 = \SI{1.3}{ns}
+\end{align*}
+
+\section{Subtracter e Comparator}
+
+\begin{Definizione}[Subtracter]
+\label{def-subtracter}
+Un \textbf{Subtracter} è un circuito combinatorio che, prese due parole $A$ e $B$, restituisce la \textbf{differenza} $D$.
+\end{Definizione}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.5\textwidth]{Sub con FA.png}
+\caption{Rappresentazione interna di un Subtracter realizzato tramite un Full Adder}
+\label{fig-subtracter-full-adder}
+\end{figure}
+
+\NB $C_{in} = 1$ perché, per ottenere il complemento a 2 di $B$, è necessario non solo invertire tutti i bit, ma anche sommare $1$.
+
+\begin{minipage}[c]{0.6\textwidth}
+Un Subtracter è rappresentato come un Full Adder ma senza $C_{in}$ e $C_{out}$ e con un segno - al posto del segno + al centro.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.35\textwidth}
+\centering
+\includegraphics[width=1\textwidth, valign=t]{Subtracter.png}
+\end{minipage}
+
+\begin{Definizione}[Comparator Equality]
+\label{def-comparator-equality}
+Un \textbf{Comparator Equality} è un circuito combinatorio che, prese due parole $A$ e $B$, restituisce $1$ se queste \textbf{sono uguali} e $0$ se non lo sono.
+\end{Definizione}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{EQ interno.png}
+\caption{Rappresentazione interna di un Comparator Equality}
+\label{fig-comparator-equality}
+\end{figure}
+
+\begin{minipage}[c]{0.6\textwidth}
+Un Comparator Equality è rappresentato con un rettangolo con all'interno il simbolo =.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.35\textwidth}
+\centering
+\includegraphics[width=1\textwidth, valign=t]{Comparator Equality.png}
+\end{minipage}
+
+
+\begin{Definizione}[Comparator Less Than]
+\label{def-comparator-less-than}
+Un \textbf{Comparator Less Than} è un circuito combinatorio che, prese due parole $A$ e $B$, restituisce una parola lunga quanto $A$ e $B$ il cui ultimo bit vale $1$ se $\bm{A < B}$ mentre vale $0$ altrimenti.
+\end{Definizione}
+
+\begin{minipage}[c]{0.6\textwidth}
+Un Comparator Less Than è rappresentato come un Subtracter di cui viene preso però solo l'n-esimo bit. Infatti, per verificare che $A$ sia minore di $B$ esegue la sottrazione $A - B$ e verifica se il risultato sia negativo o meno controllando l'ultimo bit, che è anche quello che ritorna (se infatti la sottrazione è negativa allora $A < B$ e quindi ritorniamo $1$, come il primo bit della sottrazione, mentre se la sottrazione è positiva o uguale a $0$ allora $A \geq B$ e quindi ritorniamo $0$, come il primo bit della sottrazione).
+\end{minipage}\hfill
+\begin{minipage}[c]{0.35\textwidth}
+\centering
+\includegraphics[width=1\textwidth, valign=t]{Compartor LT.png}
+\end{minipage}
+
+\section{Shifter}
+
+\begin{Definizione}[Shifter]
+\label{def-shifter}
+Uno \textbf{shifter} è un circuito combinatorio che, presa una parola $A$ in input e un'altra parola $ShAmt$ (Shift Amaunt), esegue uno \textbf{shift} su $A$ di $ShAmt$ posizioni. Lo shift può essere:
+\begin{itemize}
+    \item \textbf{Shift Logico}, che trascura il segno (sia destro che sinistro). Parliamo qui di \textbf{Logical Shifter}.
+    \item \textbf{Shift Aritmetico}, che tiene conto del segno (sia destro che sinistro). Parliamo qui di \textbf{Arithmetic Shifter}.
+    \item \textbf{Rotazione}, che ruota semplicemente la parola facendola girare come in ciclo (sia destro che sinsitro). Parliamo qui di \textbf{Rotator}.
+\end{itemize}
+\end{Definizione}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.4\textwidth]{Logical Shifter.png}
+\caption{Rappresentazione interna di un Logical Shifter sinistro su parole $A$ da 4 bit con $ShAmt$ da 2 bit}
+\label{fig-logical-shifter-interno}
+\end{figure}
+
+\begin{minipage}[c]{0.6\textwidth}
+Un Logical Shifter sinistro viene rappresentato come un parallelepipedo con all'interno il simbolo $>>$. Un Logical Shifter destro sarebbe uguale ma con il simbolo $<<$, un Arithmetic Shifter avrebbe 3 $<$ (o $>$) al posto di 2 e un Rotator avrebbe scritto $ROR$ per indicare un rotatore destro e $ROL$ per uno sinistro.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.35\textwidth}
+\centering
+\includegraphics[width=1\textwidth, valign=t]{LS Rappr.png}
+\end{minipage}
+
+\section{Multiplier}
+
+\begin{Definizione}[Multiplier]
+\label{def-multiplier}
+Un \textbf{Multiplier} è un circuito combinatorio che, prese due parole binarie $A$ e $B$, dove $A$ è il moltiplicando e $B$ è il moltiplicatore, restituisce il \textbf{prodotto} $P$ tra le due parole.
+\end{Definizione}
+
+\NB Non rappresentiamo la struttura interna di un Multiplier perché troppo ingombrante, ma in poche parole questo altro non è che un insieme di Full Adder tutti collegati tra loro (questo ha molto senso, dato che una molitplicazione altro non è che un insieme di somme).
+
+\begin{minipage}[c]{0.6\textwidth}
+Un Multiplier viene rappresentato con un semplice quadrato con il simbolo di una X al centro.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.35\textwidth}
+\centering
+\includegraphics[width=0.4\textwidth, valign=t]{Multiplier.png}
+\end{minipage}
 
 
 \end{document}
