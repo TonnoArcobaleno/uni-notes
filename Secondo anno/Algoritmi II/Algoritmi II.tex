@@ -307,7 +307,7 @@ Un \textbf{ciclo} è un grafo connesso dove ogni vertice è di grado 2.
 
 Scegliamo un nodo di partenza $x$. Camminiamo lungo il grafo spostandoci sempre su un vicino diverso da quello dal quale siamo arrivati (il che è possibile dato che $\deg(x) \geq 2$). Prima o poi troveremo un vicino già visitato. In quel momento il nodo su cui ci troveremo avrà due vicini già visitati, il che significa che siamo arrivati ad un ciclo.
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 def trovaCiclo(G):
     L = lista vuota
     x = nodo qualsiasi
@@ -339,7 +339,7 @@ Iniziamo con \code{L = [2]}, \code{current = 2} e \code{next = 3}. Dopo il primo
 
 Questa versione, però, non è la più efficiente. Infatti, controllare che un elemento non sia in una lista non ordinata ha un costo $\O(n)$, dunque, dato che il primo while è eseguito n volte, arriviamo ad un costo in $\O(n^2)$. Vediamo un'altra versione più efficiente.
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 def trovaCicloEfficiente(G):
     n = numero di nodi di G
     L = lista vuota
@@ -387,7 +387,7 @@ Vis[v_i] =
 \]
 
 Per salvare invece il nostro cammino momentaneo usiamo una \textbf{pila} (o stack). Questa ci permette di poter aggiungere ad ogni passo il nuovo vertice che stiamo studiando e ci permette di ripercorrere al contrario questo cammino quando siamo arrivati ad un nodo con vicini tutti già visitati. Vediamo quindi un primo algoritmo per la DFS:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 DFS(G, x):
     n = numero di nodi di G
     Vis = [0] * n
@@ -444,7 +444,7 @@ Questo algoritmo ha un costo computazionale pari a $\textbf{O}(n^2)$. Infatti, i
 
 Possiamo però migliorare questa complessità temporale tenendo i vicini di ogni nodo in una lista puntata. Vediamo quindi un algoritmo alternativo per la DFS:
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 DFS_Alternativo(G,x):
     n = numero di nodi di G
     Vis = [0] * n
@@ -487,7 +487,7 @@ Ad esempio, in questo grafo vi sono due componenti: una formata dai nodi $1$, $4
 
 Vogliamo modificare ora la DFS per creare un nuovo algoritmo che ritorni l'array \code{Comp} lungo n, dove all'indice i vi è segnato il numero della componente in cui si trova il nodo $i$.
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 DFS_Componenti(G):
     n = numero di nodi di G
     Comp = [0] * n
@@ -518,7 +518,7 @@ Riprendendo il grafo non connesso visto sopra, nella prima iterazione del ciclo 
 \subsection{DFS Ricorsivo}
 
 L'algoritmo DFS può essere riscritto anche come algoritmo ricorsivo:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 DFS_Ricorsivo(G,x,Vis):
     Vis[x] = 1
     for y adiacente a x:
@@ -549,7 +549,7 @@ Notiamo come la radice nel vettore padri abbia come valore sé stessa: dunque pe
 
 Studiamo ora un algoritmo per trovare la \textbf{distanza dalla radice} di un nodo $x$ in un albero di ricerca. La distanza dalla radice è il numero di archi del cammino che porta dal nodo $x$ alla radice.
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 Distanza_Radice(P,x):
     con = 0
     while P[x] != x:
@@ -582,7 +582,7 @@ Essendoci in questo caso un ciclo a 3, notiamo subito come il problema non sia r
 
 Partiamo col dire che, preso un nodo $x$, se esiste una soluzione a questo problema sicuramente esiste una soluzione con $x$ nella prima settimana. Questo è ovvio dato che se esiste una soluzione con $x$ nella seconda, basta scambiare tutti i nodi tra una settimana e l'altra e avremo una soluzione con $x$ nella prima settimana. Dunque possiamo partire col posizionare il nodo $1$ nella settimana 1 ad esempio. Ora, tramite una DFS, visitiamo tutti i nodi del grafo e li mettiamo alternati nelle diverse settimane. Troveremo quindi i nodi $\{1,3,5,7\}$ nella prima settimana e i nodi $\{2,4,6,8\}$ nella seconda settimana. Questo però non basta: dobbiamo verificare che per ogni arco nel grafo che collega due nodi questi non siano nella stessa settimana. La DFS controlla solo alcuni archi, non tutti, quindi questo controllo è fondamentale. Nel nostro caso la soluzione data non è contraddetta da nessun arco, dunque è corretta. Vediamo come si traduce questo ragionamento in codice, supponendo per semplicità che il grafo sia connesso.
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 Esami(G): // G grafo connesso
     n = numero di nodi di G
     x = nodo qualsiasi
@@ -646,7 +646,7 @@ Preso un grafo $G$ diretto, se \textbf{non ci sono cicli diretti} $\implies$ \te
 Per dimostrare questa proposizione dimostriamo che se ogni vertice ha archi uscenti allora c'è un ciclo diretto. Questo ha senso perché dimostrare che $A \implies B$ è uguale a dimostrare che $\neg A \impliedby \neg B$.
 
 Prendiamo il seguente codice:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 Trova_Ciclo_Diretto(G): // In G ogni nodo ha un arco uscente
     L = lista vuota
     x = nodo qualsiasi
@@ -670,7 +670,7 @@ Ora che abbiamo ben compreso la DFS, vedremo una serie di problemi risolvibili t
 
 Vogliamo ora invece trovare un algoritmo che trovi un ordine topologico di un grafo diretto aciclico. Per la Proposizione \ref{propos-grafo-cicli-diretti} sappiamo che esiste sicuramente un vertice senza archi uscenti. Prendiamo questo vertice, lo segniamo, e lo eliminiamo dal grafo. A questo punto, dato che il grafo non ha cicli diretti, sicuramente vi è un altro nodo che non ha più archi uscenti. Lo prendiamo, lo segniamo e lo cancelliamo, e continuiamo così fino ad aver ricavato un ordine topologico. Se vi sono più nodi senza archi uscenti nello stesso momento basta prendere uno dei nodi in modo casuale: infatti, in uno stesso grafo possono esserci anche più ordini topologici diversi. \\
 Vediamo il codice:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 Ordine_Topologico(G): // G è un grafo diretto aciclico
     n = numero di nodi di G
     L = []
@@ -775,7 +775,7 @@ In un grafo connesso diretto, $G$ ha un ciclo $\iff$ ogni DFS ha un arco all'ind
 \end{enumerate}
 
 Vediamo ora l'algoritmo per riempire gli array $T$ e $t$ in un grafo diretto connesso $G$:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 Algoritmo(G,x):
     n = numero di nodi di G
     t = [-1] * n
@@ -785,9 +785,9 @@ Algoritmo(G,x):
     Algoritmo_Ricorsivo(G,x,t,T,con)
 \end{lstlisting}
 dove \code{Algoritmo\_Ricorsivo} è questa funzione ricorsiva:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 Algoritmo_Ricorsivo(G,x,t,T,con):
-    while esiste un nodo y con arco (x,y) e t[y] ==    Ora che abbiamo trovato che $r$ è un'istanza legale di $R$ troviamo che questa soddisfa la dipendenza funzionale $X \longrightarrow Y$, dato che questa appartiene a $F^$ (ricordiamo che ogni dipendenza funzionale in $F^+$ è, per definizione, soddisfatta da qualsiasi istanza legale di $R$). Poiché $X \subseteq X^+$ (dato che $X \longrightarrow X$ è sempre soddisfatta), troviamo che $t_1[X] = t_2[X]$ e quindi, poiché $r$ soddisfa $X \longrightarrow Y$, anche $t_1[Y] = t_2[Y]$ è verificata. Ciò significa che $Y \subseteq X^+$ e, per il lemma di chiusura, troviamo proprio che $X \longrightarrow Y \in F^A$. $\blacksquare$ -1:
+    while esiste un nodo y con arco (x,y) e t[y] == -1:
         con ++
         t[y] = con
         con = Algoritmo_Ricorsivo(G,y,t,T,con)
@@ -814,7 +814,7 @@ Concludiamo quindi che in ogni caso $T(v) \leq T(u)$. $\blacksquare$
 
 Grazie a questa proposizione, è possibile ora trovare facilmente un ordine topologico in un grafo diretto aciclico. Infatti, basta prendere i nodi nell'ordine in cui escono dallo stack, cioè ordinati per $T$ crescente e, a parità di $T$, per ordine di uscita, per avere un ordine topologico dove gli archi vanno sempre da destra a sinistra. Infatti, questo ha ora senso dato che preso un arco $(x,y)$, è vero sempre che $T(y) \leq T(x)$. Vediamo come si traduce questo in codice:
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 OrdTop(G): // G grafo diretto aciclico
     n = numero di nodi di G
     L = [] // Lista dove inseriremo il nostro ordine topologico
@@ -826,7 +826,7 @@ OrdTop(G): // G grafo diretto aciclico
 \end{lstlisting}
 
 dove \code{OrdTop\_ric} è questa funzione ricorsiva:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 OrdTop_ric(G,v,Vis,L):
     Vis[v] = 1
     for nodo adiacente u a v:
@@ -864,7 +864,7 @@ In un grafo diretto un \textbf{pozzo universale} è un nodo $x$ a cui tutti gli 
 
 Vogliamo ora stabilire, preso un grafo diretto $G$ salvato tramite matrice di adiacenze, se \textbf{esiste un pozzo universale} (uno solo, dato che in ogni grafo può esistere al più un pozzo universale per la definizione stessa di pozzo) in $G$ in tempo $\textbf{O}\bm{(n)}$. Ricordiamo che in una matrice di adiacenze $(i,j) \in E(G)$ si traduce in $m[i,j] = 1$ (scriviamo quindi sulle colonne gli archi entranti di un nodo e sulle righe gli archi uscenti). Stiamo quindi cercando un nodo che abbia \textbf{una colonna di soli 1} (tranne che per la cella che si incrocia con sé stesso), e \textbf{una riga di soli 0}. Sembra facile: basta controllare ogni colonna di ogni nodo e ogni sua riga. Questo però ha costo totale $\O(n^2)$ e non l'$\O(n)$ richiesto. Per questo motivo cerchiamo un approccio diverso. \\
 Notiamo che, presa una cella $(i,j)$, se $m[i,j] = 1$ allora possiamo subito eliminare $i$ dai possibili candidati al pozzo universale, dato che manda un arco in uscita, mentre se $m[i,j] = 0$ allora possiamo subito eliminare $j$ dai possibili candidati, dato che il nodo $i$ non punta a $j$. Dunque, con un controllo su una singola cella, in ogni caso riusciamo a eliminare un nodo dai possibili candidati ad essere pozzo universale. Ci bastano quindi solo $n-1$ check per trovare un possibile pozzo universale, e ci servono poi solo $2n$ controlli su quel candidato per controllare che funzioni davvero da pozzo universale. Vediamo come si traduce questo in codice:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 PozzoUniversale(m):
     n = numero di nodi del grafo
     candidato = 0
@@ -873,9 +873,9 @@ PozzoUniversale(m):
             candidato = i
     for i in 0,...,n-1: // Check per controllare che candidato funzioni
         if m[i, candidato] == 0 and i != candidato: // Il candidato non ha un arco in entrata da i, non va bene
-            return False
+            return false
         if m[candidato,i] == 1: // Il candidato ha un arco in uscita, non va bene
-            return False
+            return false
     return candidato // Se supera i test è un vero pozzo universale
 \end{lstlisting}
 
@@ -933,7 +933,7 @@ Preso un grafo $G$ connesso e non diretto, e $T$ un albero di ricerca derivante 
 
 Grazie a questa proposizione possiamo scrivere un algoritmo che trova tutti i ponti in un grafo in tempo $\textbf{O}\bm{(n+m)}$:
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 CercaPonti(G): // G è un grafo connesso e non diretto
     n = numero di nodi di G
     t = [0] * n
@@ -950,7 +950,7 @@ CercaPonti(G): // G è un grafo connesso e non diretto
 \end{lstlisting}
 
 dove \code{CercaPonti\_ric} è questa funzione ricorsiva:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 CercaPonti_ric(G, t, y, z, c, Ponti):
     c++
     t[y] = c
@@ -1095,7 +1095,7 @@ Questo è sempre vero perché banalmente, prendendo $X = V(G)$, $G/X$ altro non 
 
 Grazie a tutte queste proposizioni e osservazioni riusciamo ad arrivare a un algoritmo che trovi tutte le componenti fortemente connesse di un grafo:
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 Componenti_FC(G): // G grafo diretto
     if esiste ciclo diretto C in G:
         H = G/C // Contraiamo C
@@ -1180,7 +1180,7 @@ Preso $u$ una c-radice di una componente fortemente connessa:
 
 Vediamo ora un primo algoritmo ricorsivo per trovare tutte le componenti fortemente connesse di un grafo basato sulle c-radici:
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 DFS_SCC_beta(G,u,Open,Output,Vis): // G grafo diretto, Open stack nuovo e Output insieme con tutte le componenti fortemente connesse
     Vis[u] = 1
     Open.push(u)
@@ -1240,7 +1240,7 @@ Un nodo $u$ \textbf{non è una c-radice} $\iff$ nella chiamata ricorsiva di \cod
 
 Grazie a questa proposizione, riusciamo a trovare un nuovo algoritmo \code{DFS\_SCC} che, per capire se un nodo è una c-radice, sfrutta una logica molto simile a quella usata per l'algoritmo \code{CercaPonti\_ric} visto per trovare tutti i ponti in un grafo. Vediamolo prima e cerchiamo di capirlo:
 
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 DFS_SCC(G): // G grafo diretto
     n = numero di nodi di G
     Open = stack nuovo
@@ -1254,7 +1254,7 @@ DFS_SCC(G): // G grafo diretto
 \end{lstlisting}
 
 dove \code{DFS\_SCC\_ric} è questa funzione ricorsiva:
-\begin{lstlisting}[style=Python]
+\begin{lstlisting}[mathescape=true]
 DFS_SCC_ric(G,u,CC,Open,t,comp):
     t++
     CC[u] = -t
@@ -1286,7 +1286,7 @@ Torniamo finalmente a parlare ora di BFS. Questo algoritmo, che ricordiamo non l
 
 Per risolvere questo problema usiamo un algoritmo che, preso un nodo $x$, trova la distanza da $x$ a tutti i nodi del grafo. Questo sfrutta un ragionamento molto semplice: a partire da $x$, sappiamo già che $dist(x,x) = 0$ (ossia che la distanza tra $x$ e $x$ è ovviamente pari a $0$), e sappiamo che, $\forall z$ adiacente a $x$, $dist(x,z) = 1$. A questo punto, per ogni vicino $z'$ di $z$ che non abbiamo ancora raggiunto troviamo che $dist(x,z') = dist(x,z) + dist(z,z') = 2$. Continuando così possiamo calcolare la distanza da $x$ a un qualsiasi nodo in $G$. Vediamo come si traduce questo in un vero e proprio algoritmo:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 BFS(G,x): // G grafo non diretto e connesso
     n = numero di nodi di G
     dist = [-1] * n // Array con le distanze di ogni nodo da x 
@@ -1363,7 +1363,7 @@ Vogliamo ora invece trovare un modo per trovare \textbf{quanti} cammini minimi e
 
 In rosso è stata già evidenziata una BFS completa. Con questa, riusciamo a trovare solo un cammino minimo da $x$ a $y$, ma è evidente che questo non sia l'unico. Per capire quanti cammini minimi veramente esistono tra $x$ e $y$ ci conviene partire dai nodi vicini a $x$, ossia $b$ e $c$. Ovviamente per arrivare a loro abbiamo un solo cammino minimo, e questo anche la BFS ce lo dice. Passiamo ora ai vicini di $b$ e $c$: $d$ ha 2 cammini minimi possibili, e anche $e$ ne ha 2. Ne hanno proprio 2 perché esistono ben due vicini a loro che distano da $x$ esattamente quanto loro $-1$, ossia $b$ e $c$, e quindi entrambi questi nodi ci permettono di arrivare a $d$ o $e$ con un cammino di lunghezza minima. Questo stesso ragionamento può essere fatto per $f$ e $g$: dato che hanno 2 vicini che distano da $x$ quanto loro $-1$, il numero di cammini minimi tra $x$ e loro è pari alla somma dei cammini minimi tra $x$ e $d$ e tra $x$ e $e$, ossia 4. Seguendo questo stesso ragionamento, troviamo che il numero di cammini minimi tra $x$ e $y$ è proprio $4+4 = 8$. Vediamo come si traduce questo in codice:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 BFS_cammini_minimi(G,x):
     n = numero di nodi in G
     dist = [-1] * n
@@ -1398,7 +1398,7 @@ Un'idea che può venire subito in mente è ovviamente fare tanti BFS quanti sono
 \end{itemize}
 
 Useremo l'opzione B perché non richiede l'aggiunta di alcun nodo. L'algoritmo è il seguente:
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 BFS_Sot(G,X,Y):
     n = numero di nodi di G
     dist = [-1] * n
@@ -1559,7 +1559,7 @@ Partendo da $x$, troviamo subito il nodo $c$ per l'Osservazione \ref{oss-grafi-p
 
 Traduciamo questa idea utilizzata per trovare tutte le distanze di questo grafo in un vero e proprio algoritmo:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 Dijkstra_beta(G,w,x): // G grafo non diretto e connesso
     n = numero di nodi di G
     dist = [-1] * n
@@ -1596,7 +1596,7 @@ Se aggiungiamo al nostro algoritmo un grafo $T$ che salva tutti gli archi uscent
 
 $T$ in questo caso è quindi un albero di copertura del nostro insieme $R$. Sfruttando questo albero, possiamo migliorare la complessità temporale del nostro algoritmo, introducendo una struttura dati di cui studiata nel corso di Algoritmi I: il \textbf{min heap}. L'unica cosa che ci deve interessare del min heap è che questa struttura ci permette di estrarre il minimo e inserire/rimuovere un valore in tempo $\log(n)$, dove $n$ è il numero di elementi nel heap. Inserendo tutti i possibili archi uscenti $uv$ da $R$ con il loro valore come chiave, ossia \code{dist[u] + w(uv)}, ci è possibile calcolare la minima distanza tra $x$ e un nuovo nodo fuori da $R$ in costo $\O(\log n)$ piuttosto che $\O(m)$, dato che ad ogni iterazione non dobbiamo più ricalcolare tutti gli archi uscenti da $R$ ma solo quelli uscenti dal nodo inserito nell'ultimo giro del for. Tutto ciò si traduce in questo algoritmo:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 Dijkstra(G,w,x):
     n = numero di nodi di G
     dist = [-1] * n
@@ -1670,7 +1670,7 @@ Dati in input un vettore padri $P$ di un albero $T$ con all'interno il nodo $x$,
 
 Dato che vogliamo un costo lineare, non possiamo semplicemente prendere ogni e calcolare la sua distanza da $x$, perché questo richiederebbe $\O(n^2)$. Per questo, quando risaliamo da un nodo $y$ fino a $x$, non dobbiamo limitarci a calcolare la distanza da $x$ a $y$, ma dobbiamo calcolare la distanza anche di tutti i nodi che si trovano lungo il percorso. In questo modo, ogni volta che rilasiamo da un nodo $y$ a $x$ con $k$ passaggi, non ci limitamo a calcolare solo \code{dist[y]}, ma calcoliamo $k$ valori \code{dist}, uno per ogni nodo intermedio. In questo modo avremo una complessità $\O(n)$. Vediamo com'è fatto l'algoritmo che risolve questo problema:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 Alg(P,X, Pesi):
     n = lun(P)
     dist = [-1] * n
@@ -1733,7 +1733,7 @@ Il secondo ordinamento nemmeno funziona: infatti, se prendiamo gli intervalli $[
 
 Il terzo ordinamento, invece, sembra funzionare. Proviamo quindi a creare un algoritmo che ordina gli intervalli per $b_i$ crescente e li esamina uno alla volta in quest'ordine: il primo viene inserito nell'insieme finale $R$, mentre i successivi vengono inseriti solo se sono disgiunti da tutti quelli  già presenti in $R$.
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 Intervalli(I): // I insieme iniziale di intervalli
     Sol = set nuovo
     sort(I) // Ordiniamo I per valori di b crescenti
@@ -1812,7 +1812,7 @@ Questo lo si vede benissimo con il grafo qui a sinistra. La soluzione all'eserci
 
 Esistono però ben due soluzioni a questo esercizio. Una prende il nome di \textbf{algoritmo di Kruskal}, mentre l'altra si chiama \textbf{Algoritmo di Prim}. Vediamole entrambe:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 Kruskal(G):
     m = numero di archi di G
     sort(E(G)) // Ordiniamo gli archi di G in ordine crescente per peso
@@ -1823,7 +1823,7 @@ Kruskal(G):
     return Sol
 \end{lstlisting}
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 Prism(G):
     x = nodo qualsiasi
     R = {x}
@@ -2089,7 +2089,7 @@ Dal costo $\O(n \log n)$ capiamo che l'algoritmo che cerchiamo deve avere un'equ
 
 Le chiamate ricorsive su \code{sx} e \code{dx} ci diranno quindi il sottoarray che massimizza la somma tra quelli che si trovano rispettivamente solo a sinistra e solo a destra. Con il costo $\O(n)$ che ci rimane, invece, possiamo trovare il sottoarray che massimizza la somma tra quelli che si trovano a metà tra \code{sx} e \code{dx}. Per fare ciò in tempo $\O(n)$ possiamo sfruttare due puntatori, \code{prefisso} e \code{suffisso}. Partendo da $n/2$, che è sicuramente un valore che dobbiamo prendere dato che stiamo analizzando tutti i sottoarray in mezzo tra \code{sx} e \code{dx}, \code{prefisso} ci dice fino la somma massima che troviamo a sinistra di $n/2$, mentre \code{suffisso} ci dice la somma massima che troviamo a destra di $n/2$. Ad esempio, con $A = [-1,3,4,-2,4,-3,-5,2]$, partendo dall'indice $i = n/2$ che corrisponde al numero $4$ al centro dell'array, avremo \code{prefisso = 5} ($-2+4+3$ è la somma massima che troviamo a sinistra di $n/2$) e \code{suffisso = 0} ($0$ è la somma massima che troviamo a destra, dato che tutte le altre somme possibili dei sottoarray sono negative, ossia $-3$, $-8$ e $-6$). Dato che prefisso legge tutta la metà a sinistra dell'array e suffisso tutta quella a destra, troviamo che il costo di questa operazione è $\O(n)$, proprio come volevamo. Vediamo come si traduce questo in codice:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 SottoarrayMax(A):
     n = len(A)
     if n == 0: // Array vuoto
@@ -2130,7 +2130,7 @@ Ovviamente farlo a forza bruta controllando ogni elemento dell'array richiedereb
 Tutti questi controlli sono in $\O(1)$, e dato che la chiamata ricorsiva è una sola e divide sempre l'array a metà, abbiamo trovato proprio un algoritmo con l'equazione di ricorrenza che volevamo.
 
 Vediamo come si traduce questo in codice:
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 ArrayOrdinato(A):
     n = len(A)
     if n == 0:
@@ -2165,7 +2165,7 @@ Dividendo l'array in due e richiamando ricorsivamente la funzione troviamo un ma
 Dunque abbiamo trovato che il nostro majority element (se esiste) è uno tra \code{maj\_dx} e \code{maj\_sx}. Se questi sono uguali, allora l'elemento al loro interno è sicuramente un majority element (se è presente $> n/4$ volte in entrambi i sottoarray allora è presente $>n/2$ volte nell'array completo). Se invece sono diversi, per controllare se uno dei due sia veramente un majority element dell'array intero non ci basta far altro che scorrere l'intero array e vedere quante volte questi compaiano. Se uno dei due comprare più di $n/2$ volte allora è quello è proprio il majority element che cercavamo. Se invece così non dovessere essere, allora dovremo ritornare \code{null}, dato che nell'array non sarebbe presente alcun majority element. Tutto questo ha costo $\O(n)$, proprio come volevamo.
 
 Vediamo come si traduce questo in codice:
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 MajorityElement(A):
     n = len(A)
     if n == 0:
@@ -2218,7 +2218,7 @@ Tutti questi controlli sono in $\O(1)$, e dato che la chiamata ricoesiva è una 
 
 Vediamo come si traduce questo in codice:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 MinimoLocale(A):
     n = len(A)
     if n == 1: // 0 è un minimo locale se c'è solo un elemento nell'array 
@@ -2243,7 +2243,7 @@ Preso un array $A$ di punti $p_1,\ldots, p_n$ cerchiamo gli inidici $i,j$ che mi
 
 Se tutti i punti sono su una retta la soluzione è molto facile: infatti, trovandoci su una retta ogni punto corrisponde semplciemente a un valore in $\R$, dunque non basta fare altro che riordinare i punti in ordine crescente e trovare la distanza minore tra due punti adiacenti:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 PuntiRetta(A):
     sort(A) // Ordiniamo i punti in modo crescente
     min = inf
@@ -2280,7 +2280,7 @@ Definiamo ora l'insieme $S = \{(x_i, y_i) \mid |x_i - m| \leq delta\}$. In quest
 Ogni quadratino qui sopra rappresentato ha lato $l = delta/2$, e quindi diagonale $d = delta/\sqrt{2}$. Notiamo una cosa fondamentale: in ogni quadratino può esserci al massimo un solo punto. Infatti ogni quadratino si trova interamente da un solo lato della linea $x = m$: se contenesse due punti, questi disterebbero tra loro al più $delta/\sqrt{2}$, che è minore di $delta$, ovvero della distanza minima tra due punti dello stesso lato (destro o sinistro). Se vogliamo trovare una distanza minore di $delta$ dobbiamo quindi prendere due punti che si trovano in quadratini diversi. In particolare, per ogni punto $p$ della striscia dobbiamo analizzare solo i 15 quadratini che si trovano vicino a lui. Infatti, un punto a distanza minore di $delta$ da $p_i$ si trova sicuramente in uno di quei quadratini: non può trovarsi a più di due quadratino di distanza dato che questo porterebbe a una distanza sicuramente maggiore di $delta$. Dunque per $p_i$ dobbiamo controllare tutti i punti $p_{i+1}, \ldots, p_{i+16}$ (punti ordinati secondo $y$, così troviamo i punti che sono vicini a $p_i$ non solo in orizzontale ma anche in verticale) e verificare se la distanza tra $p_i$ e uno di questi sia minore di $delta$. Questo va poi fatto per ogni punto dell'insieme $S$, che sono $\O(n)$. Dato che questo controllo è eseguito in tempo costante (sono 15 iterazioni fisse da costo $\O(1)$), troviamo che ogni passo ricorsivo ha costo $\O(n \log n) + \O(n) = \O(n\log n)$ ($\O(n \log n)$ deriva dall'aver riordinato i diversi punti per $x$).
 
 Vediamo come si traduce questo in codice:
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 PuntiPiano(P):
     n = len(P)
     if n <= 3: // Caso base:
@@ -2318,7 +2318,7 @@ La \textbf{programmazione dinamica} è una tecnica usata per risolvere dei probl
 
 Un problema classico che si risolve con la programmazione dinamica è il calcolo dell'n-esimo numero di Fibonacci. Sappiamo che i numeri di Fibonacci sono una successione in cui ogni numero è la somma dei due precedenti. Dunque, per calcolare il 5° numero di Fibonacci, bisogna calcolare il 3° e il 4°, e per calcolare il 4° il 3° e il 2°, e così via fino ad arrivare a $F(1) = 1$ e $F(0) = 0$, i due casi base della sequenza. Proprio per la struttura ricorsiva dei numeri di Fibonacci viene naturale creare un algoritmo per calcolare l'n-esimo numero in questo modo:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 FibonacciBeta(n):
     if n <= 1:
         return n
@@ -2327,7 +2327,7 @@ FibonacciBeta(n):
 
 Questo algoritmo funziona, ma ha un costo molto elevato. Questo perché per ogni numero $F(x)$ calcoliamo sia $F(x-1)$ che $F(x-2)$, ma senza salvarci quei valori da nessuna parte. Così, quando dobbiamo calcolare $F(x-1)$ che vale $F(x-2) + F(x-3)$, ci tocca ricalcolarci $F(x-2)$ che in realtà avevamo già calcolato, ripetendo quindi del lavoro inutile che alla fine va a costare non poco sulla complessità dell'algoritmo. Con la programmazione dinamica, invece, riusciamo a creare un algoritmo molto più efficiente:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 Fibonacci(n):
     if n <= 1:
         return n
@@ -2341,15 +2341,15 @@ Fibonacci(n):
 
 Questo algoritmo è corretto e ha una complessità di $\O(n)$, molto inferiore a quella vista prima che invece era una complessità esponenziale (in particolare $\O(\phi^n)$, dove $\phi = 1.618$ è la sezione aurea).
 
-\section{Problemi sulla programmazione dinamica}
+\section{Problema dello zaino}
 
-\subsection{File}
+\subsection{Problema sui file}
 
-Preso un array $A$ con all'interno una serie di valori $f_1, \ldots, f_n$ rappresentanti la dimensione di diversi file, e presa una capacità massima $M$, cerchiamo un sottoinsieme di $A$ che minimizza lo spreco in $C$ (ossia la cui somma è massima tra tutte le somme minori di $C$).
+Preso un array $A$ con all'interno una serie di valori $f_0, \ldots, f_{n-1}$ rappresentanti la dimensione di diversi file, e presa una capacità massima $C$, cerchiamo un sottoinsieme di $A$ che minimizza lo spreco in $C$ (ossia la cui somma è massima tra tutte le somme minori di $C$).
 
 Potremmo pensare di usare in questo caso la ricorsione: per ogni elemento in $A$, verifichiamo se la sua dimensione è minore di $C$: se lo è, aprimao due chiamate ricorsive: in una lo inseriamo e richiamiamo la funzione sull'array $A$ - l'elemento in questione e con $C$ diminuito della dimensione del file appena aggiunta, e in un altra invece non lo inseriamo. Se invece la sua dimensione non è minore di $C$, facciamo una sola chiamata ricorsiva sull'array tolto l'elemento e con $C$ uguale (saltiamo quindi l'elemento). Una volta che la somma delle dimensioni di tutto l'array $A$ sarà minore di $C$, inseriamo tutti i file e ritorniamo la somma finale (questo è quindi il nostro caso base). Vediamo come si traduce ciò in codice:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 FileBeta(A, C):
     n = len(A)
     if n == 0: // Array finito
@@ -2357,11 +2357,11 @@ FileBeta(A, C):
     if sum(A) <= C: // Se ci entrano tutti li inseriamo
         return  sum(A)
     if A[n-1] <= C: // Se possiamo inserire A[n-1]
-        max1 = FileBeta(A[0:n-2], C - A[n-1]) + A[n-1] // Inseriamo il file A[n-1]
-        max2 = FileBeta(A[0:n-2], C) // Non inseriamo il file A[n-1]  
+        max1 = FileBeta(A[0:n-1], C - A[n-1]) + A[n-1] // Inseriamo il file A[n-1]
+        max2 = FileBeta(A[0:n-1], C) // Non inseriamo il file A[n-1]  
         return max(max1, max2) // Vediamo qual è la scelta migliore
     else: // Se non possiamo inserire A[n-1]
-        return FileBeta(A[0:n-2], C) // Andiamo avanti con gli altri
+        return FileBeta(A[0:n-1], C) // Andiamo avanti con gli altri
 \end{lstlisting}
 
 Questa soluzione funziona, ma ha una complessità di $\O(2^n)$, molto grande. Questo succede perché stiamo calcolando tutti i possibili sottoinsiemi di $A$ per verificare qual è il migliore, cosa che funziona ma che costa appunto un sacco. Possiamo sicuramente fare di meglio.
@@ -2378,7 +2378,7 @@ Chiamiamo ora questa tabella \code{m}. Per calcolare \code{m[i,j]} non ci basta 
 
 Notiamo che l'idea di base è la stessa identica vista con la funzione \code{FileBeta}, ma al posto di fare diverse chiamate ricorsive che sono molto costose in questo caso cerchiamo semplicemente dei valori nella tabella. Vediamo come si traduce tutto ciò in codice:
 
-\begin{lstlisting}
+\begin{lstlisting}[mathescape=true]
 File(A,C):
     n = len(A)
     T = matrice n x (C+1) inizializzata a 0
@@ -2398,6 +2398,289 @@ File(A,C):
 
 Il costo totale di questo algoritmo è $\O(nC)$ (per il doppio for annidato che esegue $C+1$ iterazioni $n-1$ volte), decisamente migliore rispetto al costo esponenziale $\O(2^n)$ che avevamo trovato in precedenza.
 
+\subsection{Problema dello zaino}
 
+Ipotizziamo ora di avere $g_1, \ldots, g_n$ oggetti con valori $v_1,\ldots,v_n$ e con pesi $p_1,\ldots,p_n$, e una capacità massima dello zaino $C$. Vogliamo trovare un sottoinsieme $I$ di ogggetti che entra nello zaino ($\sum_{i \in I} p_i \leq C$) e che massimizza i valori ($\sum_{i \in I} v_i$ è massimo). \\
+\NB Questo problema non è altro che una generalizzazione del problema dei file: lì, infatti, avevamo semplicemente $v_i = p_i$, mentre noi ora poniamo $v_i \neq p_i$.
+
+Creiamo anche qui una matrice $m$ simile a quella vista nell'esercizio dei file, in questo caso $(n+1) \times (C+1)$ con quindi righe che vanno da $0$ a $n$ e colonne da $0$ a $C$. Ovviamente, dato che gli oggetti partono da $g_1$, avremo la prima riga tutta piena di $0$, dato che con nessun oggetto non possiamo che creare un sottoinsieme $I$ vuoto, la cui somma dei valori degli oggetti interna è ovviamente $0$. Dunque \code{m[0,j] = 0} $\forall j \in \{0, \ldots, C\}$.
+
+In generale:
+
+\[
+\code{m[i,j]} =
+\begin{cases}
+\code{m[i-1, j-p\_i] + v\_i} & \text{ se }  g_i \in I \land p_i \leq j \land \code{m[i-1, j-p\_i] + v\_i} > m[i-1,j] \\
+\code{m[i-1,j]} & \text{ altrimenti}
+\end{cases}
+\]
+
+Dunque troviamo che \mbox{$\code{m[i,j]} = \max(\code{m[i-1,j]}, \code{m[i-1, j - p\_i] + v\_i})$}. Possiamo quindi creare un algoritmo molto simile a quello dei file per risolvere anche questo problema:
+
+\begin{lstlisting}[mathescape=true]
+Zaino(n,V,P,C): // V array con i valori, P array con i pesi
+    m = matrice (n+1) x (C+1) inizializzata a 0
+    for i in 1,...,n:
+        for j in 0,...,C:
+            m[i,j] = m[i-1,j]
+            if P[i] <= j: // Vediamo se possiamo inserire g_i
+                if m[i-1, j-P[i]] + V[i] > m[i-1,j]: // Se miglioriamo il risultato inserendo g_i
+                    m[i,j] = m[i-1, j-P[i]] + V[i] // Lo inseriamo
+    return m[n,C]
+\end{lstlisting}
+
+Anche qui troviamo $T(n) = \O(nC)$ per i due for annidati. 
+
+\begin{Definizione}[NP Completo]
+\label{def-NP-completo}
+Un problema è detto \textbf{NP completo} se è possibile verificarne una soluzione in costo polinomiale (rispetto alla dimensione dell'input) ma non è possibile trovarne una soluzione in costo polinomiale.
+\end{Definizione}
+
+\NB Fino ad oggi non è stato scoperto alcun algoritmo in costo polinomiale per i problemi NP-completi. Ci sono ancora diversi studi che cercano una soluzione di questo tipo, ma finora nessuno ha avuto successo. Se se ne trovasse uno per un solo problema NP-completo, allora tutti i problemi in NP sarebbero risolvibili in tempo polinomiale. Allo stesso tempo, nessuno è riuscito a dimostrare che un tale algoritmo non possa esistere, quindi la questione resta aperta.
+
+Il problema dello zaino è un classico problema NP completo. Ma noi abbiamo appena detto che il costo di questo algoritmo che risolve il problema dello zaino è $\O(nC)$: abbiamo per caso trovato una soluzione in costo polinomiale a un problema NP completo? Purtroppo no. Infatti, $\O(nC)$ è una cosiddetta soluzione \textbf{pseudopolinomiale}, ossia che sembra polinomiale ma che in realtà non lo è. Per capire perché non è polinomiale facciamo un'attenta analisi sull'input di questo algoritmo.
+
+In input abbiamo: $n$ pesi, $n$ valori e la capacità $C$. Ipotizziamo di avere come numeri $n$ in input numeri al più nell'ordine di grandezza di $C$. Ora, per rappresentare $C$, sappiamo che in binario ci servono $\log_2 C$ bit, dunque per rappresentare tutti i $2n$ numeri sappiamo che ci servono al più $2n \cdot \log_2 C$ bit. Se ipotizziamo che $C = 2^{n+1}$, sappiamo che per rappresentarlo abbiamo bisogno di $\log_2 (2^{n+1}) = n+1$ bit, e che quidni per rappresentare tutto il nostro input abbiamo bisogno di $2n \cdot (n+1) = 2n^2 + 2n$ bit. Dunque troviamo che la dimensione del nostro input è polinomiale rispetto a $n$. Ma riprendendo il costo dell'algoritmo, troviamo che $T(n) = \O(nC) = \O(n 2^{n+1}) = \O(n 2^n)$. Dunque abbiamo un algoritmo in costo esponenziale rispetto a $n$, e una dimensione dell'input polinomiale rispetto ad $n$, il che significa che il nostro algortimo ha \textit{un costo esponenziale rispetto alla dimensione dell'input!} Questo significa che il nostro algoritmo \textbf{non ha una soluzione in costo polinomiale}.
+
+\subsection{Insieme di oggetti}
+
+Abbiamo visto l'algoritmo che ci restituisce la somma di valori massima possibile di un insieme $I$ di oggetti che può entrare nello zaino. Vogliamo ora trovare un algoritmo che non ci restituisce il valore della somma massima, ma piuttosto l'insieme degli oggetti che ci restituiscono questa somma massima. 
+
+Per farlo, basta riprendere la stessa matrice \code{m} che abbiamo formato precedentemente. Da lì, partendo da \code{m[n,C]}, dobbiamo cercare di risalirla pian piano, cercando in questo modo di capire quali oggetti facciano effettivamente parte di $I$ e quali no. Per farlo ci basta chiederci: \code{m[n-1,C] = m[n,C]}? Se questo è vero, allora $g_n \notin I$, e continuiamo facendo lo stesso controllo su \code{m[n-1,C]}. Se invece è falso, allora $g_n \in I$, e facciamo lo stesso controllo su \code{m[n-1, C - p\_n]}. Vediamo come si traduce questo in codice:
+
+\begin{lstlisting}[mathescape=true]
+TrovaInsieme(m,n,C,P): 
+    Sol = set vuoto
+    peso = C // Partiamo da C
+    for i in n,...,1:
+        if m[i-1, peso] != m[i,peso]: // g_i fa parte di I
+            Sol.add(i)
+            peso -= P[i]
+    return Sol
+\end{lstlisting}
+
+\section{Altri problemi sulla programmazione dinamica}
+
+Preso un array di interi $A$, cerchiamo un algoritmo in costo $\O(n)$ che calcoli il sottoarray $A[i,j]$ che massimizzi la somma (ossia tale che $\sum_{k = i}^j A[k]$ sia massimo). Vogliamo in particolare restituire al momento solo la somma di questo sottoarray, e non il sottoarray stesso.
+
+Questo esercizio lo abbiamo già visto nel capitolo dedicato al divide et impera, e lo avevamo risolto con un algoritmo in costo $\O(n \log n)$. Cerchiamo ora invece un algoritmo con costo $\O(n)$ sfruttando la programmazione dinamica. È evidente come la creazione di una matrice richieda troppo tempo per poterci aiutare in questo esercizio (richiederebbe $\O(n^2)$), dunque ci conviene invece sfruttare un array d'appoggio \code{m}. In particolare, poniamo \code{m[i] =} massima somma di un sottoarray di \code{A[0,i]} che comprende anche \code{A[i]}. Ad esempio, se il nostro array $A$ è $[2,3,-1,-6,0,3]$, avremo:
+\begin{itemize}
+    \item \code{m[0] = 2}, dato che l'unico sottoarray di \code{A[0,0]} che contiene anche \code{A[0]} è ovviamente quello con solo \code{A[0]}
+    \item \code{m[1] = 5} (\code{A[0] + A[1] > A[1]})
+    \item \code[m[2] = 4] (\code{A[0] + A[1] + A[2] > A[2]})
+    \item \code{m[3] = -2} (\code{A[0] + A[1] + A[2] + A[3] > A[3]})
+    \item \code{m[4] = 0} (\code{A[4] > A[0] + A[1] + A[2] + A[3] + A[4]})
+    \item \code{m[5] = 3} (\code{A[4] + A[5] = A[5]})
+\end{itemize}
+
+Notiamo da questi calcoli una cosa importante: \mbox{\code{m[i] = m[i-1] + A[i]}} se \code{m[i-1] > 0}, altrimenti \code{m[i] = A[i]}. Questo significa che \code{m[i] = max(A[i], m[i-1] + A[i])}. Riusciamo dunque a calcolare \code{m} in $\O(n)$, e la nostra soluzione sarà semplicemente il massimo valore trovato in \code{m}. Vediamo come si traduce questo in codice: 
+
+\begin{lstlisting}[mathescape=true]
+SommaMassimaSottoArray(A):
+    n = len(A)
+    m = [0] * n
+    m[0] = A[0]
+    for i in 1,...,n-1:
+        m[i] = max(A[i], m[i-1] + A[i])
+    Sol = max(m)
+    return max(Sol, 0) // Se l'array è solo di interi negativi restituiamo 0 come soluzione (il sottoarray vuoto)
+\end{lstlisting}
+
+Ora che abbiamo trovato un algoritmo che ci restituisce la somma massima, ne cerchiamo uno invece che ci restituisce il sottoarray \code{A[i,j]} con la somma massima (vogliamo restituire \code{i} e \code{j} in particolare).
+
+Preso l'array di prima \code{m}, sappiamo che, se \code{m[k]} è il massimo dell'array, allora \code{k = j}. Infatti, \code{k} è l'indice dell'ultimo elemento del sottoarray con somma massima, dato che da \code{m[k+1]} la somma inizia a diminuire e dunque \code{A[k+1]} $\notin$ \code{A[i:j]}. Trovato \code{j}, possiamo scorrere \code{m} a sinistra partendo proprio da \code{m[j]} per cercare \code{A[i]}. In particolare, cerchiamo a sinistra di \code{m[j]} finché non troviamo un numero negativo. Non appena lo avremo trovato, ad esempio all'indice \code{l}, sapremo che \code{l+1 = i}, e se non esiste nessun numero negativo a sinistra di \code{m[j]}, allora avremo \code{i = 0}. Questo funziona perché, come abbiamo anche visto prima, si inizia un nuovo sottoarray in \code{m[i]} non appena si ha \code{m[i-1] < 0}, dato che l'aggiunta del sottoarray a sinistra di \code{m[i]}, avendo somma negativa, non porterebbe ad alcun vantaggio. Vediamo come si traduce questo in codice:
+
+\begin{lstlisting}[mathescape=true]
+SottoArraySommaMassima(A,m):
+    n = len(A)
+    massimo = 0
+    j_max = 0
+    i_max = 0
+    for i in 0,...,n-1: // Cerchiamo j
+        if m[i] > massimo:
+            massimo = m[i]
+            j_max = i
+    for i in j_max,...,0: // Cerchiamo i
+        if m[i] < 0:
+            i_max = i + 1
+            break // Abbiamo trovato i: usciamo dal for
+    return (i_max, j_max)
+\end{lstlisting}
+
+Ovviamente anche questo ha costo $\O(n)$, dato che eseguiamo due for in $\O(n)$ e dato che il calcolo di \code{m} (che qui prendiamo in input per comodità ma che in realtà andrebbe nuovamente ricacolato), costa $\O(n)$.
+
+\section{Grafi e programmazione dinamica}
+
+\subsection{Hamiltonian}
+
+\begin{Definizione}[Hamiltonian]
+\label{def-hamiltonian}
+Preso un grafo diretto $G$, un cammino $P$ da $x$ a $y$ è un \textbf{hamiltonian} se $\bm{V(P) = V(G)}$ (ossia se passa per tutti i nodi del grafo).
+\end{Definizione}
+
+Dato un algoritmo \code{CamminoMassimo} che, preso un grafo diretto pesato in input e due nodi $x$ e $y$, ci restituisce il peso del cammoino di peso massimo tra i due nodi, cerchiamo un algoritmo che stabilisca se esista o meno un hamiltonian in un grafo non diretto $G$. Questo problema è un problema NP completo, dunque ci aspettiamo una soluzione con costo non polinomiale rispetto all'input.
+
+Dato che l'algoritmo \code{CamminoMassimo} prende in input un grafo diretto, ci conviene trasformare il nostro grafo $G$ non diretto in un grafo diretto. Per farlo, ci basta prendere ogni arco $uv$ in $G$ e dividerlo in due archi, $(u,v)$ e $(v,u)$. In questo modo riusciamo a creare un grafo diretto con gli stessi collegamenti di $G$, che chiamiamo $\vv{G}$. Dato che però l'algoritmo richiede anche un grafo pesato, dobbiamo aggiungere i pesi a $\vv{G}$. Banalmente, possiamo porre tutti i pesi a $1$. In questo modo verificare se esiste un hamiltonian o meno è molto semplice: infatti, presa ogni coppia di nodi $x,y$ in $G$, un hamiltonian in $G$ esisterà solo se l'algortimo \code{CamminoMassimo}, preso $\vv{G}$ in input, restituisce almeno un cammino lungo $n-1$. Vediamo come si traduce questo in codice:
+
+\begin{lstlisting}[mathescape=true]
+Hamiltonian(G):
+    n = numero di nodi di G
+    for x in V(G):
+        for y in V(G):
+            P = [1] * n
+            $\vv{G}$  = Diretto(G) // Trasformiamo G in un grafo diretto
+            if CamminoMassimo($\vv{G}$,P,x,y) == n-1:
+                return true
+    return false
+\end{lstlisting}
+
+Il costo di questo algoritmo è $T(n) = \O(n^2)(\O(m) + T'(n))$, dove $T'(n)$ è il costo della funzione \code{CamminoMassimo} ($\O(m)$ è il costo della funzione \code{Diretto}, che trasforma un grafo non diretto nella sua controparte diretta appunto). Dato che questo è un problema NP completo, sappiamo che la sua soluzione non sarà polinomiale rispetto alla dimensione dell'input, dunque sappiamo che $T'(n)$ non sarà polinomiale rispetto ad $n$. Questo significa che $T'(n) >> m$ (dato che $m = \O(n^2)$ potendo esserci al più $n(n-1)/2$ archi in un grafo), e che quindi $T(n) = \O(n^2) \cdot T'(n)$.
+
+Nonostante $T'(n)$ non sia in costo polinomiale rispetto a $n$, è possibile in realtà che questo è invece vero se il grafo $G$ diretto è aciclico. Vediamo come.
+
+\begin{Proposizione}[]
+\label{propos-grafo-diretto-aciclico-cammino-massimo}
+Preso un grafo $G$ diretto aciclico pesato con pesi $P$, un nodo $x \in V(G)$ e un arco $(u,v) \in E(G)$, $\exists$ cammino $Q$ da $x$ a $u$ di peso $\alpha \implies \exists$ cammino $Q'$ da $x$ a $v$ di peso $\alpha + P(u,v)$. 
+\end{Proposizione}
+
+\Dimostrazione \nopagebreak
+
+Sia $Q$ un cammino da $x$ a $u$ di peso $\alpha$. $Q' = Q + (u,v)$ sarà quindi sicuramente una passeggiata da $x$ a $v$ di peso $\alpha + P(u,v)$. Non è sicuramente un cammino per colpa di $v$, che potrebbe essere già presente in $Q$. Però in realtà $v$ non può trovarsi in $Q$, dato che altrimenti il pezzo di $Q$ che va da $v$ a $u$ e l'arco $(u,v)$ formerebbero insieme un ciclo, ma dato che $G$ è aciclico questa cosa è impossibile. Dunque $Q'$ è un cammino da $x$ a $v$ di peso $\alpha + P(u,v)$. $\blacksquare$
+
+Questa proposizione ci dà quindi una certezza fondamentale: ossia che, preso un cammino in un grafo $G$ aciclico, questo cammino può essere esteso con un arco $(u,v)$ rimanendo sempre al $100\%$ un cammino. 
+
+Cerchiamo dunque ora l'algoritmo che, preso un grafo diretto pesato e aciciclo, restituisca il peso del cammino di peso massimo tra due nodi $x$ e $y$ in tempo polinomiale rispetto ad $n$. Per farlo creiamo una matrice \code{T}, dove \code{T[k,u] =} peso massimo di un cammino da $x$ a $u$ con $k$ nodi a disposizione. Dunque avremo:
+\begin{itemize}
+    \item \code{T[0,z] = null} $\forall z$ tranne che per $z = x$: in quel caso \code{T[0,x] = 0}
+    \item \code{T[1,z] = P(x,z)} $\forall z$ uscenti da $x$ e \code{T[1,z] = null} $\forall z$ non uscenti da $x$ (sono troppo lontani per essere raggiunti con un solo arco)
+    \item \code{T[2,z] = null} $\forall z$ i cui vicini $z'$ entranti in $z$ hanno \code{T[1,z'] = null} (ossia non esiste nessun vicino $z'$ entrante in $z$ che abbia un cammino da $x$ a $z'$ di un solo arco), mentre \code{T[2,z]} $\neq$ \code{null} se invece esiste uno $z'$ tale che \code{T[1,z']} $\neq$ \code{null}. 
+    \item Per \code{T[3,z]} vale lo stesso ragionamento visto con \code{T[2,z]} solo che, al posto di controllare \code{T[1,z']} per i vicni controlliamo \code{T[2,z']}.
+\end{itemize}
+
+Seguendo questa logica è possibile calcolare tutte le righe della matrice \code{T}. Presa dunque questa matrice, il peso del cammino di peso massimo tra $x$ e $y$ sarà \code{max(T[1,y], T[2,y], ..., T[n-1,y])} (controlliamo tutti i cammini di peso massimo da $x$ a $y$ con tutti i possibili archi da $1$ a $n-1$ e prendiamo quello con peso maggiore). Vediamo come si traduce questo in codice:
+
+\begin{lstlisting}[mathescape=true]
+CamminoMax(G,P,x,y): // G grafo aciclicoù
+    T = matrice (n-1) x n
+    for z in V(G): // Prima riga
+        if u == x:
+            T[0,u] = 0
+        else:
+            T[0,u] = null
+    for k in 1,...,n-1: // Per tutte le righe
+        for v in V(G): // Per ogni nodo (colonne di T)
+            T[k,v] = null
+            for (u,v) entrante in v: // Controlliamo gli archi entranti
+                if T[k-1,u] != null: // Se c'è un cammino di k-1 archi per arrivare a u
+                    if T[k,v] == null: // Se è il primo cammino trovato sicuro è il massimo
+                        T[k,v] = T[k-1,u] + P[(u,v)]
+                    else:
+                        if T[k-1,u] + P[(u,v)] > T[k,v]: // Se non è il primo vediamo se migliora
+                            T[k,v] = T[k-1,u] + P[(u,v)]
+    massimo = T[0,y]
+    for i in 1,...,n-1:
+        massimo = max(massimo, T[i,y]) // Cerchiamo il massimo nella colonna di y
+    return massimo
+\end{lstlisting}
+
+Il costo di questo è algoritmo è $T(n) = \O(n(n+m))$. Infatti, eseguiamo $n$ volte un for con $n$ iterazioni e un'altro for ancora più annidato che, durante tutte le $n$ iterazioni del secondo for (ossia quello $v \in V(G)$) esegue $\O(m)$ iterazioni (infatti eseguiamo un totale di $\sum_{v \in V(G)} \deg(v)$ iterazioni, che ricordiamo essere un $\O(m)$). Notiamo dunque come questo costo sia polinomiale rispetto all'input, essendo il grafo $G$ di partenza aciclico.
+
+Capire perché questo algoritmo non funziona con i grafi ciclici è semplice. Infatti, se $G$ non è aciclico, cade la Proposizione \ref{propos-grafo-diretto-aciclico-cammino-massimo}, che è alla base dell'algortimo. Questa proposizione infatti ci assicura che se aggiungiamo un arco il nostro cammino rimane sempre un cammino: se questa cade, \code{T[k,u]} potrebbe non rappresentare più il peso di un cammino, ma di una passeggiata. Per farlo funzionare dovremmo ricordare per ogni valore \code{T[k,u]} quali sono tutti i nodi attraversati, ma questo renderebbe il costo dell'algoritmo esponenziale.
+
+\subsection{Nodi rossi e blu}
+
+Preso un grafo diretto aciclico $G$, dove ogni nodo o è Rosso o Blu (i colori sono segnati in un array apposito \code{C}), vogliamo stabilire in $\O(n+m)$ se, presi due nodi $x$ e $y$, esiste un cammino da $x$ a $y$ che contiene entrambi i colori.
+
+Il caso più semplice è ovviamente quando \code{C[x] != C[y]}. In quel caso la risposta è ovviamente si se esiste un cammino da $x$ a $y$, dato che gli stessi due nodi sono di due colori differenti. Se invece non esiste alcun cammino la risposta è no. Analizziamo però il caso più difficile: quando \code{C[x] == C[y]}. In questo caso definiamo un nuovo array \code{T} (anche qui, ragionare con una matrice non ha senso dato che i costi computazionali richiesti non ce lo permettono), dove
+\[
+\code{T[v]} =
+\begin{cases}
+\code{"R"} & \text{ se tutti i cammini da } x \text{ a } v \text{ sono rossi} \\
+\code{"B"} & \text{ se tutti i cammini da } x \text{ a } v \text{ sono blu} \\
+\code{null} & \text{ se non esiste un cammino da } x \text{ a } v \\
+\code{"RB"} & \text{ altrimenti}
+\end{cases}
+\]
+
+Per calcolare \code{T[v]}, dunque, ci basta conoscere \code{T[u]} $\forall u$ vicini di $v$. Infatti:
+\begin{itemize}
+    \item Se \code{T[u] = null} $\forall u$ allora anche \code{T[v] = null} ($v$ non è raggiungibile da $x$)
+    \item Se $v$ è rosso e \code{T[u] = "B"}, allora \code{T[v] = "RB"} (o viceversa con $v$ blu e \code{T[u] = "R"})
+    \item Se $v$ è rosso e \code{T[u] = "R"} $\forall u$ allora anhce \code{T[v] = "R"} (o viceversa con $v$ blu e \code{T[u] = "B"})
+\end{itemize} 
+
+Calcoliamo dunque \code{T} seguendo un ordine topologico di $G$, che si ottiene con una DFS in $\O(n+m)$ (basta prendere i nodi in ordine inverso rispetto all'array \code{Vis}). In un ordine topologico ogni nodo compare dopo tutti i suoi predecessori, quindi quando arriviamo a $v$ il valore \code{T[v]} è già definitivo. 
+
+\begin{lstlisting}[mathescape=true]
+RossoBlu(G,C,x,y):
+    n = numero di nodi di G
+    ordine = OrdineTopologico(G) // Ogni nodo compare dopo tutti i suoi predecessori
+    T = [null] * n
+    T[x] = C[x]
+    for u in ordine: // Scorriamo i nodi in ordine topologico
+        if T[u] != null: // Se u è raggiungibile da x
+            for (u,v) uscente da u:
+                if T[u] == C[v]: // u dello stesso colore di v
+                    if T[v] != "RB": // Se c'è un cammino già con due colori verso v non lo andiamo a modificare
+                        T[v] = C[v]
+                else: // T[u] == "RB" oppure u di colore diverso da v
+                    T[v] = "RB"
+    return T[y] == "RB" 
+\end{lstlisting}
+
+Dato che l'ordine topologico costa $\O(n+m)$, e dato che il for $u$ in ordine costa $\O(n)$ e il for interno ha un costo totale di $\O(m)$ spalmato lungo tutte le iterazioni (sempre per il discorso della somma dei gradi dei diversi nodi che è un $\O(m)$), troviamo che il nostro algoritmo ha un costo $T(n) = \O(n+m)$, come volevamo.
+
+\section{Riordinare progetti}
+
+Preso un progetto diviso in $n$ processi $x_1, \ldots, x_n$ che richiedono $p_i$ tempo per essere completati, con all'interno diverse dipendenze tra i processi (dipendenze del tipo $x_i \longrightarrow x_j$, che significa "$x_i$ dipende da $x_j$", che significa che $x_i$ può essere eseguito solo dopo che $x_j$ è stato eseguito), con nessuna dipendenza circolare (non esiste alcuna sequenza $x_{k_1}, \ldots, x_{k_r}$ tale che $x_{k_1} \longrightarrow x_{k_2} \longrightarrow \ldots \longrightarrow x_{k_r} \longrightarrow x_{k_1}$) cerchiamo un algoritmo che restituisca il minimo tempo di completamento del progetto. Se chiamiamo \code{m[i]} il tempo di inizio del processo i-esimo, possiamo dire che cerchiamo un algoritmo che minimizzi il valore \code{max(m[i] + p\_i)}, e possiamo anche tradurre ogni dipendenza $x_i \longrightarrow x_j$ con \code{m[i] >= m[j] + p\_j}.
+
+Cerchiamo, dalla lista di dipendenze, di creare un grafo $G$ diretto, dove i nodi sono i diversi processi e gli archi sono appunto le dipendenze ($x_i \longrightarrow x_j$ si traduce quindi in $(x_j, x_i) \in E(G)$, ossia un arco che va da $x_j$ a $x_i$, come per dire "appena finisce $x_j$ può partire $x_i$). Rendiamo questo grafo pesato aggiungendo ad ogni arco $(x_j, x_i)$ il peso $p_j$, ossia il tempo che $x_i$ deve attendere per poter iniziare subito dopo $x_j$. 
+
+\begin{minipage}[c]{0.55\textwidth}
+Ad esempio, qui a sinistra è rappresentato un progetto con 4 processi $x_1, x_2, x_3$ e $x_4$, con pesi $p_1 = 10$, $p_2 = 5$, $p_3 = 5$ e $p_4 = 7$, con le seguenti dipendenze:
+\begin{itemize}
+    \item $x_1 \longrightarrow x_2$
+    \item $x_2 \longrightarrow x_3$
+    \item $x_3 \longrightarrow x_4$
+    \item $x_2 \longrightarrow x_4$
+    \item $x_1 \longrightarrow x_3$
+\end{itemize}
+Aggiungiamo anche il nodo $Start$ così da avere un nodo fisso da cui far partire il nostro algoritmo. 
+\end{minipage}\hfill
+\begin{minipage}[c]{0.40\textwidth}
+\centering
+\includegraphics[width=1\textwidth, valign=t]{Grafo esempio progetto.png}
+\end{minipage}
+
+Ora, dato un cammino $P = Start, x_{i_1}, x_{i_2}, \ldots, x_{i_k}$, il peso di $P$ è $0 + p_{i_1} + p_{i_2} + \ldots + p_{i_{k-1}}$. Questo significa che:
+\begin{itemize}
+    \item $x_{i_1}$ può iniziare minimo a tempo $0$ (ossia \code{m[x\_i1] = 0})
+    \item $x_{i_2}$ può iniziare minimo a tempo $p_{i_1}$ (ossia \code{m[x\_i2] = m[x\_i1] + p\_i1})
+    \item $x_{i_3}$ può iniziare minimo a tempo $p_{i_2} + p_{i_1}$ (ossia \code{m[x\_i3] = m[x\_i2] + p\_i2})
+    \item $x_{i_k}$ può iniziare minimo a tempo $\sum_{j = 1}^{k-1} p_{i_j}$ (ossia \code{m[x\_ik] = m[x\_ik-1] + p\_ik-1})
+\end{itemize}
+
+Definiamo ora un nuovo array \code{T}, dove \code{T[i] =} peso massimo di un cammino da $Start$ a $x_i$. Stiamo calcolando il cammino massimo da $Start$ a $x_i$ perché è quello massimo a farci rispettare tutte le dipendenze possibili su $x_i$ (il cammino minimo, ad esempio, non avrebbe senso, dato che sarebbe solo $Start, x_i$ e $x_i$ non rispetterebbe alcuna dipendenza). 
+
+Ora, dato che \code{T[i]} è il tempo minimo che $x_i$ deve aspettare per poter essere eseguito (infatti dopo \code{T[i]} tempo tutte le dipendenze di $x_i$ sono rispettate e dunque questo può partire), sappiamo sicuramente che \code{m[i] >= T[i]}. Visto che vogliamo minimizzare \code{m[i]}, ci basta porre \code{m[i] = T[i]} per risolvere questo problema (questo si può fare perché anche \code{T[i]} rispetta tutte le dipendenze, essendo questo il peso del cammino massimo). Dobbiamo dunque creare un algoritmo che per ogni processo $x_i$ calcoli \code{T[i]} e che restituisca il massimo \code{T[i] + p\_i}. Vediamo come si traduce questo in codice:
+
+\begin{lstlisting}[mathescape=true]
+Progetto(A, P, D): // A array con la lista di processi, P array con i pesi dei processi e D array con le dipendenze
+    n = len(A) 
+    G = GrafoProgetto(A,P,D) // Creiamo il grafo a partire dai processi
+    ordine = OrdineTopologico(G) // Start è il primo nodo
+    T = [0] * (n+1)
+    T[Start] = 0
+    for u in ordine: // Scorriamo i nodi in ordine topologico
+        for (u,v) uscente da u:
+            if T[u] + P[u] > T[v]: // Cerchiamo il cammino massimo per arrivare a v
+                T[v] = T[u] + P[u]
+    tempo = 0
+    for i in 1,...,n:
+        tempo = max(tempo, T[i] + P[i]) // Il progetto finisce quando finisce l'ultimo processo
+    return tempo 
+\end{lstlisting}
+
+Dato che la creazione del grafo e la ricerca dell'ordine topologico richiedono $\O(n+m)$, e dato che i due for annidati anche richiedono $\O(n+m)$ (eseguiamo $n$ iterazioni per il primo for e un totale di $m$ giri per il secondo), troviamo che $T(n) = \O(n+m)$.
 
 \end{document}
