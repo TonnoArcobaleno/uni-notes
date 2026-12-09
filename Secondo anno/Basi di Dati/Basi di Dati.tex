@@ -3222,14 +3222,14 @@ Per arrivare a questo algoritmo studiamo prima un esempio. Ipotizziamo di avere 
 \end{itemize} 
 
 Vediamo ora però l'algorito vero e proprio che calcola velocemnte la chiusura di un qualsiasi insieme di attributi:
-\begin{lstlisting}
+\begin{lstlisting}[mathescape = true]
 ChiusuraInsieme(R,F,X): // R schema, F insieme di dipendenze funzionali, X sottoinsieme di R
     Z = X
-    S = {A in R | esiste Y -> V in F dove A in V e Y in Z} 
+    S = {A in R | esiste $Y \longrightarrow V \in F$ dove A in V e $Y \in Z$} 
     // Aggiungo un attributo A se fa parte di una dipendenza funzionale dove a sinistra c'è un valore Y che è contenuto in Z e a destra c'è un V tale che A è contenuto in V
     while S non è sottoinsieme di Z:
         Z = Z unione S // Z aumenta con S
-        S = {A in R se esiste Y -> V in F t.c. A in V e Y in Z} // Aggiungo nuovi valori
+        S = {A in R se esiste $Y \longrightarrow V \in F$ t.c. A in V e $Y \in Z$} // Aggiungo nuovi valori
     // Esco dal while quando S in un giro del while non cambia più valore, ossia sono finiti gli attributi che dipendono da X
     return Z
 \end{lstlisting}
@@ -3503,7 +3503,7 @@ Questa istanza, però, non sarebbe un'istanza legale di $R$, dato che non rispet
 A questo punto ci verrebbe naturale pensare che gli schemi $R_1$ e $R_2$ siano invece una corretta decomposizione dello schema $R$, dato che questi preservano tutte le dipendenze funzionali in $F^+$. Purtroppo, non è così. Prendiamo infatti un'istanza legale di $R$:
 
 \begin{center}
-    $R$
+    $r$
 
 \begin{tabular}{|l|l|l|}
 \hline
@@ -3517,7 +3517,7 @@ Questa istanza viene decomposta in queste due istanze di $R_1$ e $R_2$:
 
 \begin{minipage}[c]{0.45\textwidth}
 \begin{center}
-    $R_1$
+    $r_1$
 
 \begin{tabular}{|l|l|}
 \hline
@@ -3529,7 +3529,7 @@ $a_2$ & $b_1$ \\ \hline
 \end{minipage}\hfill
 \begin{minipage}[c]{0.45\textwidth}
 \begin{center}
-    $R_2$
+    $r_2$
 
 \begin{tabular}{|l|l|}
 \hline
@@ -3540,10 +3540,10 @@ $b_1$ & $c_2$ \\ \hline
 \end{center}
 \end{minipage}
 
-Ora, tramite un join naturale tra le due istanze di $R_1$ e $R_2$ in teoria dovremmo tornare alla stessa istanza di $R$. Vediamo se questo accade:
+Ora, tramite un join naturale tra le due istanze $r_1$ e $r_2$ in teoria dovremmo tornare alla stessa istanza $r$ di $R$. Vediamo se questo accade:
 
 \begin{center}
-    $R$
+    $r_1 \bowtie r_2$
 
 \begin{tabular}{|l|l|l|}
 \hline
@@ -3556,7 +3556,7 @@ $a_2$ & $b_1$ & $c_1$ \\
 \end{tabular}
 \end{center}
 
-In questa istanza derivante dal join delle istanze di $R_1$ e $R_2$ troviamo quindi due nuove tuple che non erano presenti nell'istanza originale di $R$. Abbiamo dunque anche qui decomposto $R$ in due relazioni $R_1$ e $R_2$, che, nonostante fossero in 3FN e preservassero tutte le dipendenze funzionali in $F^+$ di $R$, non erano corrette.
+In questa istanza derivante dal join delle istanze di $R_1$ e $R_2$ troviamo invece due nuove tuple che non erano presenti nell'istanza originale di $R$. Abbiamo dunque anche qui decomposto $R$ in due relazioni $R_1$ e $R_2$, che, nonostante fossero in 3FN e preservassero tutte le dipendenze funzionali in $F^+$ di $R$, non erano corrette.
 
 \begin{Proposizione}[]
 \label{propos-decomposizione}
@@ -3672,7 +3672,7 @@ Preso uno schema $R$, un insieme di dipendenze funzionali $F$ e una decomposizio
 Per come è definito $G$, notiamo già che $G \subseteq F^+$ (dato che in $G$ ci sono solo dipendenze funzionali che nascono da $F$). Dunque per verificare che $F \equiv G$ ci basta verificare solo che $\forall X \longrightarrow Y \in F$ si abbia che $Y \subseteq X_G^+$, per il Corollario \ref{propos-corollario-finalissimo}. Questa verifica può essere fatta con questo semplice algoritmo:
 \begin{lstlisting}
 FContenutoInG+(F,G): // F e G insiemi di dipendenze funzionali sullo stesso schema R
-    for X -> Y in F: // Per ogni dipendenza funzionale in F
+    for $X \longrightarrow Y$ in F: // Per ogni dipendenza funzionale in F
         Calcola {X^+}_G
         if Y non è sottoinsieme di {X^+}_G: // Basta trovarne uno per verificare che F non sia contenuto in G^+
             return false;
@@ -3683,17 +3683,17 @@ FContenutoInG+(F,G): // F e G insiemi di dipendenze funzionali sullo stesso sche
 
 Rimane però il problema di calcolare $X^+_G$. Potremmo pensare di usare l'algoritmo già visto che ci permetteva proprio di calcolare la chiusura di un insieme di attributi, ma questo non funziona. Infatti, quell'algoritmo ci richiedeva di conoscere $G$, e per come è definito $G$ sarebbe necessario calcolare $F^+$, cosa che stiamo cercando di evitare a tutti i costi dato che richiede un calcolo esponenziale. Costruiamo dunque un nuovo algoritmo, che ci permette di determinare $G$ a partire dal solo $F$:
 
-\begin{lstlisting}
-ChiusuraAPartireDaF(R,F,p,X): // R schema, F un insieme di dipendenze funzionali su R, p una decomposizione di R e X un sottoinsimee di R
+\begin{lstlisting}[mathescape = true]
+ChiusuraAPartireDaF(R,F,$\rho$,X): // R schema, F un insieme di dipendenze funzionali su R, $\rho$ una decomposizione di R e X un sottoinsimee di R
     Z = X
     S = insieme vuoto
     for i in 1,...,k: // Per ogni sottoschema in p
-        R_i = p[i]
+        R_i = $\rho$[i]
         S = S unione {(Z intersezione R_i)^+}_F intersezione R_i // La chiusura qui la possiamo calcolare con l'algoritmo classico, dato che F lo conosciamo
     while S non è sottoinsieme di Z: // Per ogni sottoschema in p
         Z = Z unione S
         for i in 1,...,k:
-            R_i = p[i]
+            R_i = $\rho$[i]
             S = S unione {(Z intersezione R_i)^+}_F intersezione R_i
     return Z
 \end{lstlisting}
@@ -3702,15 +3702,130 @@ Cerchiamo di capire come funziona questo algoritmo. Prima di entrare nel while c
 
 Per capire meglio come funziona vediamo un esempio. Ipotizziamo di avere $R = ABC$, $F = \{A \longrightarrow B, B \longrightarrow C\}$ e $\rho = \{AB,BC\}$. Per veriricare che $F \subseteq G^+$ dobbiamo calcolare sia $A^+_G$ che $B^+_G$, e verificare che $B \in A^+_G$ e che $C \in B^+_G$. Calcoliamo dunque $A^+_G$ usando l'algoritmo appen visto:
 \begin{itemize}
-    \item Prima del while: $Z = A, S = \{AB\}$ (dato che $A_F^+ \cap AB = AB$ mentre $\varnothing_F^+ \cap AB = \varnothing$)
-    \item 1° iterazione: $Z = \{AB\}, S = \{ABC\}$ (dato che $B_F^+ \cap BC = BC$)
-    \item 2° iterazione: $Z = \{ABC\}, S = \{ABC\}$
+    \item Prima del while: $Z = A$, $S = \{AB\}$ (dato che $A_F^+ \cap AB = AB$ mentre $\varnothing_F^+ \cap AB = \varnothing$)
+    \item 1° iterazione: $Z = \{AB\}$, $S = \{ABC\}$ (dato che $B_F^+ \cap BC = BC$)
+    \item 2° iterazione: $Z = \{ABC\}$, $S = \{ABC\}$
     \item Fine while: ritorniamo $Z = \{ABC\}$, che è proprio la chisura $A_G^+$ che ci aspettavamo.
 \end{itemize}
 
 Allo stesso modo troviamo che $B_G^+ = BC$. Dato che $B \in A^+_G$ e $C \in B^+_G$, concludiamo che la decomposizione $\rho$ preserva tutte le dipendenze originarie in $F$. 
 
 Abbiamo quindi capito come veriricare se una decomposizione preserva le dipendenze funzionali, ma non abbiamo ancora visto come verificare che in questa siano preservate anche tutte le possibili istanze legali dello schema iniziale. 
+
+Per farlo vediamo un esempio. Ipotizziamo di avere uno schema $R = ABC$ con un insieme di dipendenze $F = \{A \longrightarrow B, C \longrightarrow B\}$. Dato che sia $A$ che $C$ non dipendono da nessuno, e dato che $AC \longrightarrow ABC$, concludiamo facilmente che $AC$ sia la chiave di questo schema. Dunque è facile notare che $R$ non sia in 3FN: infatti, in $F$ ci sono delle dipendenze che hanno $X \longrightarrow A$ dove $X$ non è superchiave e $A$ non è un attributo primo. Decomponiamo dunque questo schema in due schemi $R_1$ e $R_2$:
+\begin{itemize}
+    \item $R_1 = AB$ con $F_1 = \{A \longrightarrow B\}$
+    \item $R_2 = BC$ con $F_2 = \{C \longrightarrow B\}$
+\end{itemize}
+
+È facile notare che in questo caso le dipendenze funzionali siano a tutti gli effetti conservate, eppure questa decomposizione non è soddisfacente perché non preserva tutte le possibili istanze legali. Ad esempio, prendiamo la seguente istanza legale di $R$:
+
+\begin{center}
+    $r$
+
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{A} & \textbf{B} & \textbf{C}   \\ \hline
+$a_1$ & $b_1$ & $c_1$ \\
+$a_2$ & $b_1$ & $c_2$ \\ \hline
+\end{tabular}
+\end{center}
+
+Seguendo la decomposizione questa istanza diventa:
+
+
+\begin{minipage}[c]{0.45\textwidth}
+\begin{center}
+    $r_1$
+
+\begin{tabular}{|l|l|}
+\hline
+\textbf{A} & \textbf{B}  \\ \hline
+$a_1$ & $b_1$ \\
+$a_2$ & $b_1$ \\ \hline
+\end{tabular}
+\end{center}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.45\textwidth}
+\begin{center}
+$r_2$
+
+\begin{tabular}{|l|l|}
+\hline
+\textbf{B} & \textbf{C}   \\ \hline
+$b_1$ & $c_1$ \\
+$b_1$ & $c_2$ \\ \hline
+\end{tabular}
+\end{center}
+\end{minipage}
+
+Da queste istanze, tramite un join, noi dovremmo essere in grado ricostruire l'istanza originale di $R$. Eppure questo non accade:
+
+\begin{center}
+$r_1 \bowtie r_2$
+
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{A} & \textbf{B} & \textbf{C}   \\ \hline
+$a_1$ & $b_1$ & $c_1$ \\
+$a_2$ & $b_1$ & $c_2$ \\ 
+$a_1$ & $b_1$ & $c_2$ \\
+$a_2$ & $b_1$ & $c_1$ \\ \hline
+\end{tabular}
+\end{center}
+
+Ci sono infatti due righe in più in questa istanza che non erano presenti nell'istanza originale. Questo è un grave errore: stiamo aggiungendo delle false informazioni alla nostra base di dati!
+
+Presa dunque una decomposizione $\rho = \{R_1, \ldots, R_k\}$ di $R$, vogliamo, presa un'istanza $r$ di $R$, ricostruire tutte le tuple $t$ di $r$ e solo loro (nessuna tupla in più o in meno). Vogliamo dunque che $t[R_i] \in r_1 \enspace \forall i \in \{1, \ldots, k\}$, ossia vogliamo che $r_i = \pi_{R_i}(r)$. Diamo dunque la seguente definizione che ci sarà molto utile:
+
+\begin{Definizione}[Join senza perdita]
+\label{def-join-no-perdita}
+Presa una decomposizione $\rho = \{R_1, \ldots, R_k\}$ di uno schema $R$, questa decomposizione ha un \textbf{join senza perdita} se, $\forall r$ legali in $R$ si ha
+\[
+\bm{r = \pi_{R_1}(r)  \bowtie \ldots \bowtie \pi_{R_k}(r)}
+\]
+
+Chiamiamo $\bm{m_\rho(r) = \pi_{R_1}(r)  \bowtie \ldots \bowtie \pi_{R_k}(r)}$.
+\end{Definizione}
+
+Nell'esempio visto prima vediamo subito come la decomposizione $\rho = \{R_1, R_2\}$ non abbia un join senza perdite dato che $r \neq \pi_{AB}(r) \bowtie \pi_{BC}(r)$.
+
+\begin{Proposizione}[]
+\label{propos-m-rho}
+Preso uno schema $R$ e una sua decomposizione $\rho = \{R_1, \ldots, R_k\}$, $\forall r$ istanze legali di $R$ si ha $\bm{r \subseteq m_\rho(r)}$.
+\end{Proposizione}
+
+\Dimostrazione \nopagebreak
+
+Prendiamo una qualsiasi tupla $t$ di una qualsiasi istanza legale $r$ di $R$. $\forall i \in \{1, \ldots, k\}$ si ha $t[R_i] \in \pi_{R_i}(r)$, dunque sicuramente $t \in m_\rho$, essendo $m_\rho$ il join di tutti i diversi $\pi_{R_i}(r)$ (dato che ogni pezzo di $t$ è presente almeno in uno dei diversi $\pi_{R_i}(r)$, sicuramente $t$ è presente nel join di questi). Dato che questo vale per una tupla qualsisi $t$ di una qualsiasi istanza $r$ di $R$, concludiamo che $r \subseteq m_\rho(r)$. $\blacksquare$
+
+Questa proposizione ci permette di arrivare a una conclusione molto importante: in $m_\rho$ sono presenti tutte le istanze legali di $R$. Questo però ovviamente non ci dà la certezza che la decomposizione sia corretta, dato che è possibile comunque che siano presenti più tuple in $m_\rho(r)$ rispetto a quante ce n'erano in $r$ (come visto nell'esempio precedente). 
+
+Creiamo dunque un algoritmo di verifica che, preso uno schema $R$, un insieme di dipendenze $F$ e una decomposizione $\rho$, ritorni vero se $\rho$ è una decomposizione senza perdite e falso se invece non lo è. 
+
+\begin{lstlisting}[mathescape=true]
+VerificaDecomposizionePerdite(R,F,$\rho$):
+    r = tabella con |R| colonne e |$\rho$| righe dove T[i,j] = $a_i$ se $A_j \in R_i$ e $b_{ij}$ altrimenti
+    do:
+        for $X \longrightarrow Y \in F$:
+            if esistono $t_1, t_2 \in r$ tali che $t_1[X] = t_2[X]$ e $t_1[Y] \neq T_2[Y]$:
+                for $A_j \in Y$:
+                    if $t_1[A_j] = a_j$:
+                        $t_2[A_j] = t_1[A_j]$
+                    else:
+                        $t_1[A_j] = t_2[A_j]$
+    while $r$ non cambia e $r$ non ha nessuna riga $i$ con solo $a_i$
+    if $r$ ha una riga $i$ con solo $a_i$:
+        return "$\rho$ e' un join senza perdite"
+    else:
+        return "$\rho$ e' un join con perdite"
+\end{lstlisting}
+
+Cerchiamo di capire come funziona questo algoritmo. 
+
+
+
+
 
 
 
