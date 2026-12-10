@@ -3225,11 +3225,11 @@ Vediamo ora però l'algorito vero e proprio che calcola velocemnte la chiusura d
 \begin{lstlisting}[mathescape = true]
 ChiusuraInsieme(R,F,X): // R schema, F insieme di dipendenze funzionali, X sottoinsieme di R
     Z = X
-    S = {A in R | esiste $Y \longrightarrow V \in F$ dove A in V e $Y \in Z$} 
+    S = {$A \in R$ | $\exists Y \longrightarrow V \in F$ dove A in V e $Y \in Z$} 
     // Aggiungo un attributo A se fa parte di una dipendenza funzionale dove a sinistra c'è un valore Y che è contenuto in Z e a destra c'è un V tale che A è contenuto in V
     while S non è sottoinsieme di Z:
-        Z = Z unione S // Z aumenta con S
-        S = {A in R se esiste $Y \longrightarrow V \in F$ t.c. A in V e $Y \in Z$} // Aggiungo nuovi valori
+        Z = Z $\cup$ S // Z aumenta con S
+        S = {$A \in R$ se $\exists Y \longrightarrow V \in F$ t.c. A in V e $Y \in Z$} // Aggiungo nuovi valori
     // Esco dal while quando S in un giro del while non cambia più valore, ossia sono finiti gli attributi che dipendono da X
     return Z
 \end{lstlisting}
@@ -3297,7 +3297,7 @@ Ora ripendiamo di nuovo lo schema $R = ABCDEH$, con un nuovo insieme di dipenden
 
 A questo punto ci domandiamo: $ABH$ è chiave? Sicuramente $(ABH)^+ = R$ (dunque $ABH$ è superchiave), ma esiste un sottoinsieme di $ABH$ che è con questa stessa proprietà? Per verificarlo dovremmo teoricamente fare $2^3 - 2 = 6$ verifiche ($AB, AH, BH, A, B, H$), ossia un numero esponenziale di verifiche, ma non tutti questi controlli sono veramente necessari. Infatti, in questo caso possiamo notare due cose importanti:
 \begin{itemize}
-    \item $H$ sicruamente deve essere nella chiave, dato che non è mai stato determinato, dunque ci basta controllare tutti i sottoinsiemi con $H$ all'interno.
+    \item $H$ sicuramente deve essere nella chiave, dato che non è mai stato determinato, dunque ci basta controllare tutti i sottoinsiemi con $H$ all'interno.
     \item Non essendo né $BH$ né $AH$ delle chiavi, possiamo già concludere che nemmeno i loro rispettivi sottoinsiemi lo siano, evitandoci così degli altri controlli.
 \end{itemize}
 
@@ -3605,6 +3605,8 @@ Queste tre relazioni ora sappiamo che sono in 3FN, ma la Proposizione \ref{propo
 
 \subsection{Verificare che una decomposizione sia corretta}
 
+\subsubsection*{Decomposizione che preserva le dipendenze funzionali}
+
 Prima di effettuare queste due verifiche definiamo formalmente cos'è una decomposizione.
 
 \begin{Definizione}[Decomposizione]
@@ -3637,7 +3639,7 @@ Preso uno schema $R$ e due insiemi di dipendenze funzionali $F$ e $G$, $\bm{F \s
 
 \begin{Proposizione}[Corollario]
 \label{propos-corol-insiemi-equivlaenit}
-Preso uno schema $R$ e due insiemi di dipendenze funzionali $F$ e $G$, $\bm{F \equiv G}$ implica che:
+Preso uno schema $R$ e due insiemi di dipendenze funzionali $F$ e $G$, $\bm{F \equiv G}$ se e solo se:
 \begin{itemize}
     \item $\bm{F^+ = G^+}$ (per la definizione stessa di equivalenza)
     \item $\bm{F^+ \subseteq G^+} \land \bm{G^+ \subseteq F^+}$ (proprio perché $F^+ = G^+$)
@@ -3670,11 +3672,11 @@ Preso uno schema $R$, un insieme di dipendenze funzionali $F$ e una decomposizio
 \end{Proposizione}
 
 Per come è definito $G$, notiamo già che $G \subseteq F^+$ (dato che in $G$ ci sono solo dipendenze funzionali che nascono da $F$). Dunque per verificare che $F \equiv G$ ci basta verificare solo che $\forall X \longrightarrow Y \in F$ si abbia che $Y \subseteq X_G^+$, per il Corollario \ref{propos-corollario-finalissimo}. Questa verifica può essere fatta con questo semplice algoritmo:
-\begin{lstlisting}
+\begin{lstlisting}[mathescape = true]
 FContenutoInG+(F,G): // F e G insiemi di dipendenze funzionali sullo stesso schema R
     for $X \longrightarrow Y$ in F: // Per ogni dipendenza funzionale in F
-        Calcola {X^+}_G
-        if Y non è sottoinsieme di {X^+}_G: // Basta trovarne uno per verificare che F non sia contenuto in G^+
+        Calcola $X^+_G$
+        if Y non è sottoinsieme di $X^+_G$: // Basta trovarne uno per verificare che F non sia contenuto in $G^+$
             return false;
     return true;
 \end{lstlisting}
@@ -3684,23 +3686,23 @@ FContenutoInG+(F,G): // F e G insiemi di dipendenze funzionali sullo stesso sche
 Rimane però il problema di calcolare $X^+_G$. Potremmo pensare di usare l'algoritmo già visto che ci permetteva proprio di calcolare la chiusura di un insieme di attributi, ma questo non funziona. Infatti, quell'algoritmo ci richiedeva di conoscere $G$, e per come è definito $G$ sarebbe necessario calcolare $F^+$, cosa che stiamo cercando di evitare a tutti i costi dato che richiede un calcolo esponenziale. Costruiamo dunque un nuovo algoritmo, che ci permette di determinare $G$ a partire dal solo $F$:
 
 \begin{lstlisting}[mathescape = true]
-ChiusuraAPartireDaF(R,F,$\rho$,X): // R schema, F un insieme di dipendenze funzionali su R, $\rho$ una decomposizione di R e X un sottoinsimee di R
+ChiusuraAPartireDaF(R,F,$\rho$,X): // R schema, F un insieme di dipendenze funzionali, $\rho$ una decomposizione di R e X un sottoinsimee di R
     Z = X
     S = insieme vuoto
     for i in 1,...,k: // Per ogni sottoschema in p
-        R_i = $\rho$[i]
-        S = S unione {(Z intersezione R_i)^+}_F intersezione R_i // La chiusura qui la possiamo calcolare con l'algoritmo classico, dato che F lo conosciamo
+        $R_i$ = $\rho$[i]
+        S = $S \cup {(Z \cap R_i)^+}_F \cap R_i$ // La chiusura qui la possiamo calcolare con l'algoritmo classico, dato che F lo conosciamo
     while S non è sottoinsieme di Z: // Per ogni sottoschema in p
-        Z = Z unione S
+        Z = Z $\cup$ S
         for i in 1,...,k:
-            R_i = $\rho$[i]
-            S = S unione {(Z intersezione R_i)^+}_F intersezione R_i
+            $R_i$ = $\rho$[i]
+            S = $S \cup {(Z \cap R_i)^+}_F \cap R_i$
     return Z
 \end{lstlisting}
 
 Cerchiamo di capire come funziona questo algoritmo. Prima di entrare nel while calcoliamo con un ciclo for tutti i singoli attributi presenti in $R_1, \ldots, R_k$. Una volta fatto ciò si passa alla condizione del while: se $S$ contiene al suo interno degli attributi non presenti in $Z$, li aggiungiamo a $Z$, e vediamo se, rieffettuando un giro su tutti i sottoschemi $R_i$, troviamo dei nuovi attributi in $S$ (un attributo aggiunto da $R_k$ può ad esempio sbloccare un attributo in $R_1$, per questo il while è necessario). Una volta finito di sbloccare tutti gli attributi si può ritornare $Z$, che rappresenterà appunto $X^+_G$. 
 
-Per capire meglio come funziona vediamo un esempio. Ipotizziamo di avere $R = ABC$, $F = \{A \longrightarrow B, B \longrightarrow C\}$ e $\rho = \{AB,BC\}$. Per veriricare che $F \subseteq G^+$ dobbiamo calcolare sia $A^+_G$ che $B^+_G$, e verificare che $B \in A^+_G$ e che $C \in B^+_G$. Calcoliamo dunque $A^+_G$ usando l'algoritmo appen visto:
+Per capire meglio come funziona vediamo un esempio. Ipotizziamo di avere $R = ABC$, $F = \{A \longrightarrow B, B \longrightarrow C\}$ e $\rho = \{AB,BC\}$. Per verificare che $F \subseteq G^+$ dobbiamo calcolare sia $A^+_G$ che $B^+_G$, e verificare che $B \in A^+_G$ e che $C \in B^+_G$. Calcoliamo dunque $A^+_G$ usando l'algoritmo appen visto:
 \begin{itemize}
     \item Prima del while: $Z = A$, $S = \{AB\}$ (dato che $A_F^+ \cap AB = AB$ mentre $\varnothing_F^+ \cap AB = \varnothing$)
     \item 1° iterazione: $Z = \{AB\}$, $S = \{ABC\}$ (dato che $B_F^+ \cap BC = BC$)
@@ -3710,7 +3712,9 @@ Per capire meglio come funziona vediamo un esempio. Ipotizziamo di avere $R = AB
 
 Allo stesso modo troviamo che $B_G^+ = BC$. Dato che $B \in A^+_G$ e $C \in B^+_G$, concludiamo che la decomposizione $\rho$ preserva tutte le dipendenze originarie in $F$. 
 
-Abbiamo quindi capito come veriricare se una decomposizione preserva le dipendenze funzionali, ma non abbiamo ancora visto come verificare che in questa siano preservate anche tutte le possibili istanze legali dello schema iniziale. 
+\subsubsection*{Decomposizione con join senza perdita}
+
+Abbiamo quindi capito come verificare se una decomposizione preserva le dipendenze funzionali, ma non abbiamo ancora visto come verificare che in questa siano preservate anche tutte le possibili istanze legali dello schema iniziale. 
 
 Per farlo vediamo un esempio. Ipotizziamo di avere uno schema $R = ABC$ con un insieme di dipendenze $F = \{A \longrightarrow B, C \longrightarrow B\}$. Dato che sia $A$ che $C$ non dipendono da nessuno, e dato che $AC \longrightarrow ABC$, concludiamo facilmente che $AC$ sia la chiave di questo schema. Dunque è facile notare che $R$ non sia in 3FN: infatti, in $F$ ci sono delle dipendenze che hanno $X \longrightarrow A$ dove $X$ non è superchiave e $A$ non è un attributo primo. Decomponiamo dunque questo schema in due schemi $R_1$ e $R_2$:
 \begin{itemize}
@@ -3799,16 +3803,16 @@ Preso uno schema $R$ e una sua decomposizione $\rho = \{R_1, \ldots, R_k\}$, $\f
 
 Prendiamo una qualsiasi tupla $t$ di una qualsiasi istanza legale $r$ di $R$. $\forall i \in \{1, \ldots, k\}$ si ha $t[R_i] \in \pi_{R_i}(r)$, dunque sicuramente $t \in m_\rho$, essendo $m_\rho$ il join di tutti i diversi $\pi_{R_i}(r)$ (dato che ogni pezzo di $t$ è presente almeno in uno dei diversi $\pi_{R_i}(r)$, sicuramente $t$ è presente nel join di questi). Dato che questo vale per una tupla qualsisi $t$ di una qualsiasi istanza $r$ di $R$, concludiamo che $r \subseteq m_\rho(r)$. $\blacksquare$
 
-Questa proposizione ci permette di arrivare a una conclusione molto importante: in $m_\rho$ sono presenti tutte le istanze legali di $R$. Questo però ovviamente non ci dà la certezza che la decomposizione sia corretta, dato che è possibile comunque che siano presenti più tuple in $m_\rho(r)$ rispetto a quante ce n'erano in $r$ (come visto nell'esempio precedente). 
+Questa proposizione ci permette di arrivare a una conclusione molto importante: in $m_\rho$ sono presenti tutte le istanze legali di $R$. Questo però ovviamente non ci dà la certezza che la decomposizione sia corretta, dato che è possibile comunque che siano presenti più tuple in $m_\rho(r)$ rispetto a quante ce n'erano in $r$ (come visto nell'esempio precedente). Dobbiamo quindi arrivare a dimostrare che $r = m_\rho(r)$.
 
-Creiamo dunque un algoritmo di verifica che, preso uno schema $R$, un insieme di dipendenze $F$ e una decomposizione $\rho$, ritorni vero se $\rho$ è una decomposizione senza perdite e falso se invece non lo è. 
+Esiste un algoritmo di verifica che, preso uno schema $R$, un insieme di dipendenze $F$ e una decomposizione $\rho$, ritorni vero se $\rho$ è una decomposizione senza perdite e falso se invece non lo è (che quindi verifica se $r = m_\rho(r)$ è vero o no). Vediamo come funziona: 
 
 \begin{lstlisting}[mathescape=true]
 VerificaDecomposizionePerdite(R,F,$\rho$):
     r = tabella con |R| colonne e |$\rho$| righe dove T[i,j] = $a_i$ se $A_j \in R_i$ e $b_{ij}$ altrimenti
     do:
         for $X \longrightarrow Y \in F$:
-            if esistono $t_1, t_2 \in r$ tali che $t_1[X] = t_2[X]$ e $t_1[Y] \neq T_2[Y]$:
+            if esistono $t_1, t_2 \in r$ tali che $t_1[X] = t_2[X]$ e $t_1[Y] \neq t_2[Y]$:
                 for $A_j \in Y$:
                     if $t_1[A_j] = a_j$:
                         $t_2[A_j] = t_1[A_j]$
@@ -3821,12 +3825,194 @@ VerificaDecomposizionePerdite(R,F,$\rho$):
         return "$\rho$ e' un join con perdite"
 \end{lstlisting}
 
-Cerchiamo di capire come funziona questo algoritmo. 
+Cerchiamo di capire come funziona questo algoritmo. Utilizza due valori particolari del dominio di $A_j$ (che rappresenta la colonna j-esima): $a_j$ e $b_{ij}$. In particolare, tutti gli $a_j$ di una stessa colonna sono uguali mentre tutti i $b_{ij}$ di una stessa colonna sono diversi tra loro e da tutti gli $a_j$. La tabella iniziale $r$, dunque, è una particolare istanza (non per forza legale) di $R$, dove $a_j$ è l'attributo che una riga di una colonna ha se $A_j$ è presente nel sottoschema $R_i$ di tale riga, mentre $b_{ij}$ è un valore distinto che indica che quell'attributo manca. Se prendiamo ad esempio $R = ABC$, $F = \{B \longrightarrow C\}$ e $\rho = \{AB, BC\}$, la tabella inziale $r$ sarà di questo tipo:
 
+\begin{center}
+$r$
 
+\begin{tabular}{|l|l|l|l|}
+\hline
+& \textbf{A} & \textbf{B} & \textbf{C}   \\ \hline
+$\bm{AB}$ & $a_1$ & $a_2$ & $b_{13}$ \\ \hline
+$\bm{BC}$ & $b_{21}$ & $a_2$ & $a_3$ \\ \hline
+\end{tabular}
+\end{center}
 
+Proviamo ad eseguire ora l'algoritmo su questa particolare istanza. Nella prima iterazione del do while, dato che le due tuple $t_1$ e $t_2$ hanno valori uguali su $B$ ma diversi su $C$, e dato che $t_1[C] \neq a_j$, troviamo che $t_1[C] = t_2[C] = a_j$. A questo punto, dato che esiste una riga con solo $a_i$ (la prima), usciamo dal while e ritorniamo che $\rho$ è senza perdite. 
 
+Ora che abbiamo capito come funziona l'algoritmo, è importante capire \textbf{perché} funziona. Sappiamo che, $\forall X \longrightarrow Y \in F$, se due tuple sono uguali su $X$ allora devono esserlo anche su $Y$. Dunque, ogni volta che il nostro algoritmo trova due tuple uguali su $X$ ma diverse su $Y$ le fa diventare uguali anche su $Y$, attributo per attributo di $Y$ (\code{for} $A_j \in Y$), seguendo queste regole:
+\begin{enumerate}
+    \item Precedenza alle $a_j$: se $t_1[Y] = a_j$ allora $t_2[Y] = T_1[Y]$ (o viceversa). In sostanza, una $a$ non diventerà mai una $b$
+    \item Se una delle due ha $a$ nell'attributo, allora anche l'altra diventa $a$, mentre se sono entrambe $b$ si rendono uguali le $b$ (l'ordine in questo caso non è importante)
+\end{enumerate}
 
+L'algoritmo si ferma quando tutte le dipendenze in $r$ sono rispettate: a quel punto, $r$ è diventata una vera e propria istanza legale di $R$. Una volta effettuato tutto ciò, ci si fa una semplice domanda: "esiste una riga con tutte $a$"? E se la risposta è positiva, allora arriva la conferma che $\rho$ è un join senza perdite. Cerchiamo di capire perché questa riga con tutte $a$ è fondamentale. 
+
+Per capire perché è così importante riprendiamo l'esempio di prima. Ipotizziamo di avere, nel join tra le due proiezioni $AB$ e $BC$, una tupla $t = (x,y,z)$. Ci domandiamo: questa tupla esiste in $R$ oppure è nuova (e quindi è una perdita di informazioni)? Affinché $t$ esista è necessario che:
+\begin{itemize}
+    \item La coppia $(x,y)$ sia presente in $R_1(A,B)$
+    \item La coppia $(y,z)$ sia presente in $R_2(B,C)$ 
+\end{itemize}
+Dunque è necessario che nella relazione originale esistessero almeno queste due tuple:
+\begin{itemize}
+    \item $u = (x,y,c_1)$
+    \item $v = (c_2, y, z)$ 
+\end{itemize}
+
+Dato che $B \longrightarrow C \in F$, troviamo che $c_1 = z$, e dunque $u = (x,y,z)$. Troviamo quindi che $t$ fa parte effettivamente della nostra relazione iniziale, e che quindi il join è stato senza perdite. Tutto questo, però, succede per un motivo importantissimo: la dipendenza $B \longrightarrow C$ trasforma la riga $AB$ in $(a_1, a_2, a_3)$, ossia una riga con solo $a$! È proprio questo passaggio che ci dà la certezza che $t$ è presente nell'istanza originale di $R$. Se infatti non avessimo questa riga, ad esempio ipotizzando che $B \longrightarrow C \notin F$ (che era proprio la dipendenza che ci creava la riga con solo $a$), allora non potremmo fare il passaggio $z = c_1$, e dunque non troveremmo $t$ nell'istanza originale, ma $u$ e $v$ (che se sono due tuple diverse e non la stessa comportano una perdita di informazioni, dato che $t \in m_\rho(r)$ ma $t \notin r$). Dunque senza la riga con solo $a$ non è possibile dimostrare che $m_\rho(r) = r$.
+
+Vediamo un esempio più difficile per capire veramente come l'algoritmo lavora. Ipotizziamo di avere $R = ABCDE$, $F = \{C \longrightarrow D, AB \longrightarrow E, D \longrightarrow B\}$ e $\rho = \{AC, ADE, CDE, AD, B\}$. Applichiamo l'algoritmo per verificare se $\rho$ sia effettivamente un join senza perdita o no.
+
+Prima di tutto creiamo la tabella iniziale $r$:
+
+\begin{center}
+$r$
+
+\begin{tabular}{|l|l|l|l|l|l|}
+\hline
+& \textbf{A} & \textbf{B} & \textbf{C} & \textbf{D} & \textbf{E}  \\ \hline
+$\bm{AC}$ & $a_1$ & $b_{12}$ & $a_3$ & $b_{14}$ & $b_{15}$ \\ \hline
+$\bm{ADE}$ & $a_1$ & $b_{22}$ & $b_{23}$ & $a_4$ & $a_5$ \\ \hline
+$\bm{CDE}$ & $b_{31}$ & $b_{32}$ & $a_3$ & $a_4$ & $a_5$ \\ \hline
+$\bm{AD}$ & $a_1$ & $b_{42}$ & $b_{43}$ & $a_4$ & $b_{45}$ \\ \hline
+$\bm{B}$ & $b_{51}$ & $a_2$ & $b_{53}$ & $b_{54}$ & $b_{55}$ \\ \hline
+\end{tabular}
+\end{center}
+
+Passiamo ora alla prima iterazione del while:
+\begin{itemize}
+    \item $C \longrightarrow D$: dato che $AC$ e $CDE$ coincidono su $C$ e non su $D$, e dato che $CDE$ su $D$ vale $a_4$, troviamo che anche $AC$ su $D$ vale $a_4$
+    \item $AB \longrightarrow E$: dato che non c'è nessuna coppia uguale su $AB$ non cambia nulla
+    \item $D \longrightarrow B$: tutte le prime quattro righe coincidono su $D$ ($b_{14}$ ricordiamo è diventato $a_4$ su $AC$), dunque devono coincidere anche su $B$. Dato che nessuna delle quattro righe ha un valore $a$, le poniamo tutte uguali a $b_{12}$ (si poteva scegliere un qualsiasi $b$ preso tra le quattro righe)  
+\end{itemize}
+
+$r$ diventa quindi (in giallo i valori modificati):
+
+\begin{center}
+$r$ \nopagebreak
+
+\begin{tabular}{|l|l|l|l|l|l|}
+\hline
+& \textbf{A} & \textbf{B} & \textbf{C} & \textbf{D} & \textbf{E}  \\ \hline
+$\bm{AC}$ & $a_1$ & $b_{12}$ & $a_3$ & \colorbox{yellow}{$a_4$} & $b_{15}$ \\ \hline
+$\bm{ADE}$ & $a_1$ & \colorbox{yellow}{$b_{12}$} & $b_{23}$ & $a_4$ & $a_5$ \\ \hline
+$\bm{CDE}$ & $b_{31}$ & \colorbox{yellow}{$b_{12}$} & $a_3$ & $a_4$ & $a_5$ \\ \hline
+$\bm{AD}$ & $a_1$ &  \colorbox{yellow}{$b_{12}$} & $b_{43}$ & $a_4$ & $b_{45}$ \\ \hline
+$\bm{B}$ & $b_{51}$ & $a_2$ & $b_{53}$ & $b_{54}$ & $b_{55}$ \\ \hline
+\end{tabular}
+\end{center}
+
+Passiamo ora alla seconda iterazione del while:
+\begin{itemize}
+    \item $C \longrightarrow D$ e $D \longrightarrow B$: non fanno alcuna modifica (non ci sono tuple uguali su $C$ ma diverse su $D$ o uguali su $D$ ma diverse su $B$)
+    \item $AB \longrightarrow E$: $AC$, $ADE$, $AD$ ora coincidono su $AB$ ma non su $E$, dunque, dato che $ADE$ su $E$ vale $a_5$, $AC$ e $AD$ anche su $E$ diventano $a_5$
+\end{itemize}
+
+$r$ diventa quindi (in giallo i nuovi valori modificati, in azzurro quelli vecchi):
+
+\begin{center}
+$r$ \nopagebreak
+
+\begin{tabular}{|l|l|l|l|l|l|}
+\hline
+& \textbf{A} & \textbf{B} & \textbf{C} & \textbf{D} & \textbf{E}  \\ \hline
+$\bm{AC}$ & $a_1$ & $b_{12}$ & $a_3$ & \colorbox{cyan}{$a_4$} &  \colorbox{yellow}{$a_5$} \\ \hline
+$\bm{ADE}$ & $a_1$ & \colorbox{cyan}{$b_{12}$} & $b_{23}$ & $a_4$ & $a_5$ \\ \hline
+$\bm{CDE}$ & $b_{31}$ & \colorbox{cyan}{$b_{12}$} & $a_3$ & $a_4$ & $a_5$ \\ \hline
+$\bm{AD}$ & $a_1$ &  \colorbox{cyan}{$b_{12}$} & $b_{43}$ & $a_4$ & \colorbox{yellow}{$a_5$} \\ \hline
+$\bm{B}$ & $b_{51}$ & $a_2$ & $b_{53}$ & $b_{54}$ & $b_{55}$ \\ \hline
+\end{tabular}
+\end{center}
+
+Alla terza iterazione del while nessuna dipendenza si applica, dunque il do while termina. Dato che non è presente alcuna riga con solo $a$, concludiamo che questa decomposizone $\rho$ ha un join \textbf{con perdita}. 
+
+Prendendo delle proiezioni su $r$ si nota subito perché questo join è con perdita. Infatti, se prendiamo ad ogni riga $R_i$ la rispettiva proiezione $\pi_{R_i}(r)$, troviamo le seguenti tuple:
+
+\begin{itemize}
+    \item $AC \longrightarrow (a_1, a_3)$
+    \item $ADE \longrightarrow (a_1, a_4, a_5)$
+    \item $CDE \longrightarrow (a_3, a_4, a_5)$
+    \item $AD \longrightarrow (a_1, a_4, a_5)$
+    \item $B \longrightarrow (a_2)$
+\end{itemize}
+
+Effettuando il join tra queste tuple troviamo quindi la tupla $(a_1, a_2, a_3, a_4, a_5)$, che non era presente in $r$, dunque abbiamo $m_\rho(r) \neq r$, ossia un join con perdita. Ancora qui notiamo l'importanza della riga con solo $a$, che invece, se fosse stata presente in $r$, avrebbe in questo caso confermato che $\rho$ fosse un join senza perdita.
+
+\subsection{Costruire una decomposizione}
+
+Abbiamo dunque capito come fare, presa una decomposizione $\rho$, a verificare che tale decomposizione sia corretta (ossia a verificare che ogni sottoschema è in 3FN, che questa preservi le dipendenze funzionali e che il join sia senza perdita). Ora ci chiediamo: \textbf{è sempre possibile trovare una decomposizione corretta}, a partire da uno schema $R$ e un insieme di dipendenze funzionali $F$? La risposta è si e vedremo tra poco un algoritmo che ci restituisce proprio questa decomposizione che cerchiamo.
+
+Innanzitutto, è importante capire una cosa: \textit{la decomposizione che l'algoritmo restitusice non è l'unica possibile}. Infatti, lo stesso algortimo se si modificano leggermente gli input può dare risultati diversi e tutti corretti. Ad esempio, preso uno schema $R = ABC$ e un insieme $F = \{A \longrightarrow B, B \longrightarrow C\}$, sia la decomposizione $\rho_1 = \{AB,BC\}$ sia la decomposizione $\rho_2 = \{AB,BC,AC\}$ sono a tutti gli effetti corretti. Dunque non è possibile usare questo algoritmo come algoritmo di verifica per capire se una decomposizione è corretta o meno: per questo compito ci sono gli algoritmi di verifica che abbiamo appena studiato. 
+
+Per poter andare avanti e vedere questo algoritmo, però, è importante dare una definizione importante: quella di \textbf{copertura minimale}.
+
+\begin{Definizione}[Copertura minimale]
+\label{def-copertura-minimale}
+Preso un insieme di dipendenze funzionali $F$, $G$ è una \textbf{copertura minimale} di $F$ se è equivalente a $F$ ($F^+ = G^+$) e:
+\begin{enumerate}
+    \item Ogni dipendenza di $G$ ha un solo attributo a destra 
+    \item $\nexists X \longrightarrow A \in G$ tale che $\exists X' \subseteq$ tale che $G \equiv (G - \{X \longrightarrow A\} \cup \{X' \longrightarrow A\})$, ossia non c'è nessuna dipendenza $X \longrightarrow A$ dalla quale possiamo togliare qualche attributo a sinistra senza modificare $G$
+    \item $\nexists X \longrightarrow A \in G$ tale che $G \equiv G - \{X \longrightarrow A\}$, ossia non esistono dipendenze ridondanti 
+\end{enumerate}
+Possono esistere anche più coperture minimali $G_1, \ldots, G_n$ di $F$.
+\end{Definizione}
+
+\begin{Proposizione}[Trovare una copertura minimale]
+\label{propos-copertura-minimale}
+Per ogni insieme di dipendenze funzionali $F$ esiste una copertura minimale $G$ ricavabile in tempo polinomiale. In particolare, partendo da $F$ vediamo come arrivare ad una sua copertura minimale:
+\begin{enumerate}
+    \item Per far si che ogni dipendenza abbia un solo attributo a destra basta usare la regola della decomposizione ($A \longrightarrow BC$ si divide banalmente in $A \longrightarrow B$ e $B \longrightarrow C$)
+    \item Per ogni dipendenza $A_1, \ldots, A_i, \ldots, A_n \longrightarrow A$ proviamo a togliere un attributo $A_i$: se $F \equiv F - \{A_1, \ldots, A_n \longrightarrow\} \cup \{A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n \longrightarrow A\}$ allora la si sostituisce la dipendenza vecchia con quella nuova, e si continua a provare ad eliminare attributi finché possibile.
+    \item Ogni dipendenza $X \longrightarrow A$ tale che $F \equiv F - \{X \longrightarrow A\}$ viene eliminata.
+\end{enumerate}
+\end{Proposizione}
+
+Vediamo un esempio al volo. Preso $F = \{A \longrightarrow BC, AB \longrightarrow C, B \longrightarrow C\}$, proviamo a ricavare una copertura minimale di $F$:
+\begin{enumerate}
+    \item L'unica dipendenza che ci interessa è $A \longrightarrow BC$, che si divide in $A \longrightarrow B$ e $A \longrightarrow C$.
+    \item L'unica dipendenza che ci interessa è $AB \longrightarrow C$. Se togliamo $A$ otteniamo $B \longrightarrow C$, che è già in $F$, dunque possiamo direttamente eliminare $AB \longrightarrow C$.
+    \item L'unica dipendenza che ci interessa è $A \longrightarrow C$: infatti, questa è ridondante dato che $A^+$ anche senza di essa è $\{A,B,C\}$. Dunque la si elimina.
+\end{enumerate}
+
+Concludiamo che $G = \{A \longrightarrow B, B \longrightarrow C\}$ è una copertura minimale di $F$.
+
+Ora, i passi $2)$ e $3)$ richiedono di verificare l'equivalenza tra due insiemi. Per aiutarci ad effettuare questa verifica ricordiamo il Corollario \ref{propos-corol-insiemi-equivlaenit} e il \ref{propos-corollario-finalissimo}: $F \equiv G$ se almeno una di queste due condizioni è vera:
+\begin{itemize}
+    \item $F^+ = G^+$, ossia $F \subseteq G^+$ e $G \subseteq F^+$
+    \item $\forall X \longrightarrow Y \in F$ si ha $Y \subseteq X^+_G$ e se $\forall X' \longrightarrow Y' \in G$ si ha $Y' \subseteq {X'_F}^+$.
+\end{itemize}
+
+Per quanto riguarda il passo $2)$, i due insiemi che vogliamo controllarre differiscono solo di una dipendenza: in particolare, abbiamo $A_1, \ldots, A_n \longrightarrow A \in F$ e \mbox{$A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n \longrightarrow A \in G$}. Affinché $F \equiv G$  dobbiamo dunque dimostrare che:
+\begin{enumerate}[label=\alph*)]
+    \item $A_1, \ldots, A_n \longrightarrow A \in G^+$ 
+    \item $A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n \longrightarrow A \in F^+$
+\end{enumerate}
+
+Per verificare la prima condizione usiamo l'algoritmo \code{ChiusuraInsieme}. In particolare, vogliamo calcolarci $(A_1, \ldots, A_n)^+_G$. Sappiamo che $Z = A_1, \ldots, A_n$ e che \mbox{$S = \{A \in R \mid \exists Y \longrightarrow V \in G \text{ dove } A \in V \land Y \in Z\}$}. Dato che $A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n \longrightarrow A \in G$, e dato che $A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n \in Z$, troviamo subito $A \in S$, ossia $A \in (A_1, \ldots, A_n)^+_G$, e quindi $A_1, \ldots, A_n \longrightarrow A \in G^+$, come volevamo dimostrare. Dunque, anche senza applicare veramente l'algoritmo, dimostriamo che $A_1, \ldots, A_n \longrightarrow A \in G^+$.
+
+Per verificare la seconda condizione usiamo sempre lo stesso algoritmo ma sta volta per calcolarci $(A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n)^+_F$. Prima di farlo, però, controlliamo se \mbox{$A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n \longrightarrow A \in F$}. Se questo dovesse essere vero, allora sappiamo già che appartiene anche ad $F^+$: possiamo dunque evitare di calcolarci la chiusura sull'insieme e semplicemente eliminare del tutto la dipendenza originaria (è proprio quello che è successo nell'esempio precedente). Questo vale in generale per qualsiasi $Y \subset A_1, \ldots, A_n$ tale che $Y \longrightarrow A \in F$. Se invece così non dovessere essere, allora dobbiamo calcolarci $(A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n)^+_F$ tramite l'algoritmo (questa volta per davvero) e verificare che $A$ faccia parte di questo insieme. Non possiamo esserne certi come prima che ne faccia parte dato che $A_1, \ldots, A_n \longrightarrow A$ non ci assicura che $A_1, \ldots, A_{i-1}, A_{i+1} ,\ldots, A_n \longrightarrow A$ (non possiamo passare dall'avere un membro a sinistra più grande a uno più piccolo al $100\%$, bisogna verificare che funzioni). 
+
+Se entrambe le condizioni sono verificate troviamo che $F \equiv G$. Questo significa che, per le prossime dipendenze da analizzare del passo $2)$, si potrà usare $G$ come insieme al posto di $F$, e dato che i due insiemi sono equivalenti, tutte le chiusure calcolate fino ad ora su $F$ varranno anche su $G$, e potranno dunque essere usate anche per altre dipendenze all'interno di $G$. Ad esempio, la chisura $(A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n)^+_F$ potrà essere riutilizzata come chiusura $(A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n)^+_G$ per altre dipendenze.
+
+Per quanto riguarda il passo $3)$, se chiamiamo $F$ l'insieme che contiene $X \longrightarrow A$ e $G$ quello da cui invece è stata eliminata, sappiamo già che $G \subseteq F$ e che quindi $G \subseteq F^+$. Non ci resta dunque che dimostrare che $F \subseteq G^+$. Dato che tutte le altre dipendenze sono comuni ad entrambi gli insiemi, ci basta dimostrare che $X \longrightarrow A \in G^+$, ossia che $A \in X^+_G$. Per farlo anche qui è necessario usare l'algoritmo \code{ChiusuraInsieme}. Questa verifica è evitabile solo in un caso, ossia quando si ha $X \longrightarrow A \in F$ ma non si ha nessun $Y \longrightarrow A \in F$ con $Y \neq X$. In tal caso è inutile provare ad eliminare $X \longrightarrow A$, essendo questa l'unica dipendenza di $A$. Inoltre, in questo caso, a differenza del passo $2)$, ogni chisura che viene calcolata può essere utilizzata solo una volta: infatti, ogni nuova verifica viene effettuata su un nuovo insieme $G$ che ancora non è stato dimostrato essere equivalente ad $F$ (le chisure che ci servono in questo caso infatti sono su $G$, non su $F$ come prima, dunque non possiamo mantenerle).
+
+\newpage
+
+Riassumendo:
+\begin{itemize}
+    \item Passo $2)$
+    \begin{itemize}
+        \item Per verificare $F \equiv G$ dove $G$ contiene in più rispetto ad $F$ la dipendenza ridotta $A_1, \ldots, A_{i-1},A_{i+1}, \ldots, A_n \longrightarrow A$ basta verificare che $A \in (A_1, \ldots, A_{i-1},A_{i+1}, \ldots, A_n)_F^+$
+        \item Se $A_1, \ldots, A_n \longrightarrow A$ e $Y \longrightarrow A$ con $Y \subset A_1, \ldots, A_n$ allora si può eliminare la dipendenza originale senza alcun controllo
+        \item Si possono utlizzare chiusure già calcolate
+    \end{itemize}
+    \item Passo $3)$
+    \begin{itemize}
+        \item Per verificare $F \equiv G$ dove $G$ rispetto ad $F$ non contiene la dipendenza $X \longrightarrow A$ basta verificare che $A \in X_G^+$.
+        \item Se non esiste $Y \longrightarrow A$ con $Y \neq X$ allora sicuramente non si può eliminiare $X \longrightarrow A$ 
+        \item Non si possono utilizzare chiusure già calcolate
+    \end{itemize}
+\end{itemize}
 
 
 \end{document}
