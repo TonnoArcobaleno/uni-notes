@@ -3244,7 +3244,7 @@ Proviamo a eseguire questo algoritmo con $X = ABE$:
     \item Fine while: ritorniamo $Z = \{ABECDH\}$, come ci aspettavamo
 \end{itemize}
 
-Dimostriamo ora in modo formale che questo algoritmo che il valore ritornato sia sempre $X^+$.
+Dimostriamo ora in modo formale che questo algoritmo ritorni sempre $X^+$.
 
 \Dimostrazione \nopagebreak
 
@@ -3574,15 +3574,15 @@ Introduciamo a tal proposito una nuova forma normale, più restrittiva della ter
 Presi uno schema di relazione $R$ e un insieme di dipendenze funzionali $F$, $R$ è in \textbf{forma normale di Boyce-Codd} (\textbf{BCNF}) se $\forall X \longrightarrow A \in F^+$, con $A \notin X$, $X$ è una \textbf{superchiave}.
 \end{Definizione}
 
-Abbiamo dunque preso la definzione di 3FN e abbiamo eliminato l'alternativa che $A$ sia un attributo primo. Da questo capiamo subito che $R$ in BCNF $\implies$ $R$ in 3FN (la freccia va solo da sinistra a destra, dato che se $R$ è in 3FN allora non è detto che $R$ sia anche in BCNF).
+Abbiamo dunque preso la definzione di 3FN e abbiamo eliminato l'alternativa che $A$ sia un attributo primo. Da questo capiamo subito che $R$ in BCNF $\implies$ $R$ in 3FN (la freccia va però solo da sinistra a destra, dato che se $R$ è in 3FN allora non è detto che $R$ sia anche in BCNF).
 
-Purtroppo, però, \textbf{non è sempre possibile} prendere uno schema $R$ non in BCNF e decomporlo in tanti schemi $R_1, \ldots, R_n$ in BCNF preservando allo stesso tempo tutte le dipendenze funzionali in $F^+$. L'unica certezza che avremmo è che potremmo ricostrurie mediante un join naturale ogni istanza legale dello schema originale, ma come visto nella Proposizione \ref{propos-decomposizione} questo non basta. 
+Purtroppo \textbf{non è sempre possibile} prendere uno schema $R$ non in BCNF e decomporlo in tanti schemi $R_1, \ldots, R_n$ in BCNF preservando allo stesso tempo tutte le dipendenze funzionali in $F^+$. L'unica certezza che avremmo è che potremmo ricostrurie mediante un join naturale ogni istanza legale dello schema originale, ma come visto nella Proposizione \ref{propos-decomposizione} questo non basta. 
 
-Invece \textbf{è sempre possibile} prendere uno schema $R$ non in 3FN e decomporlo in tanti schemi $R_1, \ldots, R_n$ in 3FN, dunque d'ora in avanti lasceremo perdere la definizione di BCNF e andremo avanti a parlare di 3FN. Vediamo ora come decomporre sempre uno schema $R$ in modo da avere dei sottoschemi tutti in 3FN.
+Invece \textbf{è sempre possibile} prendere uno schema $R$ non in 3FN e decomporlo in tanti schemi $R_1, \ldots, R_n$ in 3FN. Per questo motivo, lasceremo perdere la definizione di BCNF d'ora in avanti e ci concentreremo invece sul come decomporre uno schema $R$ non in 3FN in tanti sottoschemi in 3FN.
 
 \section{Decomporre uno schema non in 3FN}
 
-\NB Tutto ciò che verrà visto in questa sezione è applicabile non solo al modello logico, ma anche al modello concettuale (utile per verificare di aver creato uno schema concettuale di qualità).
+\NB Tutto ciò che verrà visto in questa sezione è applicabile non solo al modello logico, ma anche al modello concettuale (molto utile per verificare di aver creato uno schema concettuale di qualità).
 
 Preso uno schema di relazione $R$ non in 3FN, vogliamo ora un metodo fisso e efficace per decomporlo in dei sottoschemi $R_1, \ldots, R_n$ tutti in 3FN. Per trovare questo metodo partiamo da un esempio. 
 
@@ -3809,7 +3809,7 @@ Esiste un algoritmo di verifica che, preso uno schema $R$, un insieme di dipende
 
 \begin{lstlisting}[mathescape=true]
 VerificaDecomposizionePerdite(R,F,$\rho$):
-    r = tabella con |R| colonne e |$\rho$| righe dove T[i,j] = $a_i$ se $A_j \in R_i$ e $b_{ij}$ altrimenti
+    r = tabella con |R| colonne e |$\rho$| righe dove T[i,j] = $a_j$ se $A_j \in R_i$ e $b_{ij}$ altrimenti
     do:
         for $X \longrightarrow Y \in F$:
             if esistono $t_1, t_2 \in r$ tali che $t_1[X] = t_2[X]$ e $t_1[Y] \neq t_2[Y]$:
@@ -3861,7 +3861,7 @@ Dunque è necessario che nella relazione originale esistessero almeno queste due
 
 Dato che $B \longrightarrow C \in F$, troviamo che $c_1 = z$, e dunque $u = (x,y,z)$. Troviamo quindi che $t$ fa parte effettivamente della nostra relazione iniziale, e che quindi il join è stato senza perdite. Tutto questo, però, succede per un motivo importantissimo: la dipendenza $B \longrightarrow C$ trasforma la riga $AB$ in $(a_1, a_2, a_3)$, ossia una riga con solo $a$! È proprio questo passaggio che ci dà la certezza che $t$ è presente nell'istanza originale di $R$. Se infatti non avessimo questa riga, ad esempio ipotizzando che $B \longrightarrow C \notin F$ (che era proprio la dipendenza che ci creava la riga con solo $a$), allora non potremmo fare il passaggio $z = c_1$, e dunque non troveremmo $t$ nell'istanza originale, ma $u$ e $v$ (che se sono due tuple diverse e non la stessa comportano una perdita di informazioni, dato che $t \in m_\rho(r)$ ma $t \notin r$). Dunque senza la riga con solo $a$ non è possibile dimostrare che $m_\rho(r) = r$.
 
-Vediamo un esempio più difficile per capire veramente come l'algoritmo lavora. Ipotizziamo di avere $R = ABCDE$, $F = \{C \longrightarrow D, AB \longrightarrow E, D \longrightarrow B\}$ e $\rho = \{AC, ADE, CDE, AD, B\}$. Applichiamo l'algoritmo per verificare se $\rho$ sia effettivamente un join senza perdita o no.
+Vediamo ora un esempio più difficile. Ipotizziamo di avere $R = ABCDE$, $F = \{C \longrightarrow D, AB \longrightarrow E, D \longrightarrow B\}$ e $\rho = \{AC, ADE, CDE, AD, B\}$. Applichiamo l'algoritmo per verificare se $\rho$ sia effettivamente un join senza perdita o no.
 
 Prima di tutto creiamo la tabella iniziale $r$:
 
@@ -3938,6 +3938,29 @@ Prendendo delle proiezioni su $r$ si nota subito perché questo join è con perd
 
 Effettuando il join tra queste tuple troviamo quindi la tupla $(a_1, a_2, a_3, a_4, a_5)$, che non era presente in $r$, dunque abbiamo $m_\rho(r) \neq r$, ossia un join con perdita. Ancora qui notiamo l'importanza della riga con solo $a$, che invece, se fosse stata presente in $r$, avrebbe in questo caso confermato che $\rho$ fosse un join senza perdita.
 
+\begin{Proposizione}[]
+\label{propos-due-sottoschemi}
+Se $\rho = \{R_1, R_2\}$, allora affinché $\rho$ abbia un join senza perdite è necessario che $\bm{R_1 \cap R_2 \longrightarrow R_1 - R_2}$ oppure che $\bm{R_1 \cap R_2 \longrightarrow R_2 - R_1}$.
+\end{Proposizione}
+
+\Dimostrazione \nopagebreak
+
+Dato che $R_1 = (R_1 - R_2) \cup (R_1 \cap R_2)$ e $R_2 = (R_2 - R_1) \cup (R_1 \cap R_2)$, possiamo dire che $R = (R_1 - R_2)(R_1 \cap R_2)(R_2 - R_1)$. A questo punto studiamo la tabella $r$ generata inizialmente dall'algoritmo \code{VerificaDecomposizionePerdite}:
+
+\begin{center}
+$r$ \nopagebreak
+
+\begin{tabular}{|l|l|l|l|}
+\hline
+& $\bm{R_1 - R_2}$ &$\bm{R_1 \cap R_2}$ & $\bm{R_2 - R_1}$ \\ \hline
+$\bm{R_1}$ & $a_{1-2}$ & $a_{12}$ & $b_{1,2-1}$  \\ \hline
+$\bm{R_2}$ & $b_{2,1-2}$ & $a_{12}$ & $a_{2-1}$ \\ \hline
+\end{tabular}
+\end{center}
+
+Dato che le due righe coincidono sulla colonna $R_1 \cap R_2$ e valgono $a$, e dato che la prima riga vale $a$ su $R_1 - R_2$ mentre la seconda su $R_2 - R_1$, basta avere $R_1 \cap R_2 \longrightarrow R_2 - R_1$ o 
+$R_1 \cap R_2 \longrightarrow R_2 - R_1$ per arrivare a una riga con tutte $a$ e quindi avere un join senza perdite. $\blacksquare$
+
 \subsection{Costruire una decomposizione}
 
 Abbiamo dunque capito come fare, presa una decomposizione $\rho$, a verificare che tale decomposizione sia corretta (ossia a verificare che ogni sottoschema è in 3FN, che questa preservi le dipendenze funzionali e che il join sia senza perdita). Ora ci chiediamo: \textbf{è sempre possibile trovare una decomposizione corretta}, a partire da uno schema $R$ e un insieme di dipendenze funzionali $F$? La risposta è si e vedremo tra poco un algoritmo che ci restituisce proprio questa decomposizione che cerchiamo.
@@ -3962,7 +3985,7 @@ Possono esistere anche più coperture minimali $G_1, \ldots, G_n$ di $F$.
 Per ogni insieme di dipendenze funzionali $F$ esiste una copertura minimale $G$ ricavabile in tempo polinomiale. In particolare, partendo da $F$ vediamo come arrivare ad una sua copertura minimale:
 \begin{enumerate}
     \item Per far si che ogni dipendenza abbia un solo attributo a destra basta usare la regola della decomposizione ($A \longrightarrow BC$ si divide banalmente in $A \longrightarrow B$ e $B \longrightarrow C$)
-    \item Per ogni dipendenza $A_1, \ldots, A_i, \ldots, A_n \longrightarrow A$ proviamo a togliere un attributo $A_i$: se $F \equiv F - \{A_1, \ldots, A_n \longrightarrow\} \cup \{A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n \longrightarrow A\}$ allora la si sostituisce la dipendenza vecchia con quella nuova, e si continua a provare ad eliminare attributi finché possibile.
+    \item Per ogni dipendenza $A_1, \ldots, A_i, \ldots, A_n \longrightarrow A$ proviamo a togliere un attributo $A_i$: se $F \equiv F - \{A_1, \ldots, A_n \longrightarrow A\} \cup \{A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_n \longrightarrow A\}$ allora la si sostituisce la dipendenza vecchia con quella nuova, e si continua a provare ad eliminare attributi finché possibile.
     \item Ogni dipendenza $X \longrightarrow A$ tale che $F \equiv F - \{X \longrightarrow A\}$ viene eliminata.
 \end{enumerate}
 \end{Proposizione}
@@ -3996,13 +4019,11 @@ Se entrambe le condizioni sono verificate troviamo che $F \equiv G$. Questo sign
 
 Per quanto riguarda il passo $3)$, se chiamiamo $F$ l'insieme che contiene $X \longrightarrow A$ e $G$ quello da cui invece è stata eliminata, sappiamo già che $G \subseteq F$ e che quindi $G \subseteq F^+$. Non ci resta dunque che dimostrare che $F \subseteq G^+$. Dato che tutte le altre dipendenze sono comuni ad entrambi gli insiemi, ci basta dimostrare che $X \longrightarrow A \in G^+$, ossia che $A \in X^+_G$. Per farlo anche qui è necessario usare l'algoritmo \code{ChiusuraInsieme}. Questa verifica è evitabile solo in un caso, ossia quando si ha $X \longrightarrow A \in F$ ma non si ha nessun $Y \longrightarrow A \in F$ con $Y \neq X$. In tal caso è inutile provare ad eliminare $X \longrightarrow A$, essendo questa l'unica dipendenza di $A$. Inoltre, in questo caso, a differenza del passo $2)$, ogni chisura che viene calcolata può essere utilizzata solo una volta: infatti, ogni nuova verifica viene effettuata su un nuovo insieme $G$ che ancora non è stato dimostrato essere equivalente ad $F$ (le chisure che ci servono in questo caso infatti sono su $G$, non su $F$ come prima, dunque non possiamo mantenerle).
 
-\newpage
-
 Riassumendo:
 \begin{itemize}
     \item Passo $2)$
     \begin{itemize}
-        \item Per verificare $F \equiv G$ dove $G$ contiene in più rispetto ad $F$ la dipendenza ridotta $A_1, \ldots, A_{i-1},A_{i+1}, \ldots, A_n \longrightarrow A$ basta verificare che $A \in (A_1, \ldots, A_{i-1},A_{i+1}, \ldots, A_n)_F^+$
+        \item Per verificare $F \equiv G$ dove $G$ contiene rispetto ad $F$ la dipendenza ridotta $A_1, \ldots, A_{i-1},A_{i+1}, \ldots, A_n \longrightarrow A$ e non la dipendenza normale \mbox{$A_1, \ldots, A_n \longrightarrow A$} basta verificare che $A \in (A_1, \ldots, A_{i-1},A_{i+1}, \ldots, A_n)_F^+$
         \item Se $A_1, \ldots, A_n \longrightarrow A$ e $Y \longrightarrow A$ con $Y \subset A_1, \ldots, A_n$ allora si può eliminare la dipendenza originale senza alcun controllo
         \item Si possono utlizzare chiusure già calcolate
     \end{itemize}
@@ -4013,6 +4034,426 @@ Riassumendo:
         \item Non si possono utilizzare chiusure già calcolate
     \end{itemize}
 \end{itemize}
+
+Ora che sappiamo come calcolare una copertura minimale di uno schema $F$, possiamo studiare l'algoritmo che, preso uno schema $R$ e una copertura minimale $F$, restituisce in tempo polinomiale una decomposizione corretta di $R$:
+
+\begin{lstlisting}[mathescape=true]
+Decomposizione(R,F):
+    $\rho =$ {}
+    for insieme {$X \longrightarrow A_1, \ldots, X \longrightarrow A_h$} di dipendenze con lo stesso determinante $X$:
+        F = F - {$X \longrightarrow A_1, \ldots, X \longrightarrow A_h$} \cup {X \longrightarrow A_1, \ldots, A_h} // Uniamo tutte le dipendenze in una sola
+    for $X \longrightarrow Y \in F$:
+        $\rho = \rho \cup {XY}$
+    for $R_i \in \rho$: // Controlla se ci sono due schemi uno contenuto nell'altro
+        for $R_j \in \rho$:
+            if $R_i \subseteq R_j$: // Se ci sono, quello contenuto viene eliminato dalla decomposizione
+                $\rho = \rho - R_i$
+                break
+    if $\nexists R' \in \rho$ contenente una chiave di $R$:
+        $R'$ = sottoschema di $R$ con all'interno una delle chiavi di $R$ 
+        $\rho = \rho \cup R'$
+    return $\rho$
+\end{lstlisting}
+
+Dimostriamo ora in modo formale che questo algoritmo ritorni sempre una decomposizione corretta di $R$. Ricordiamo che una decomposizione $\rho = R_1, \ldots, R_n$ è corretta se:
+\begin{enumerate}
+    \item Ogni $R_i$ è in 3FN
+    \item Preserva tutte le dipendenze funzionali in $F$
+    \item Ha un join senza perdita
+\end{enumerate} 
+
+\Dimostrazione \nopagebreak
+
+Sappiamo che, $\forall A \in R$, $A$ può o partecipare a qualche dipendenza o a nessuna. Se $A$ partecipa a qualche dipendenza (come $X \longrightarrow A$), allora finirà in qualche schema $XA$, per il secondo for. Se invece $A$ non partecipa a nessuna dipendenza, allora, dato che non è determinato da nessuno, deve far parte di ogni chiave di $R$, e dunque va a finire nello schema aggiunto dall'ultimo if. Dunque sappiamo che tutti gli attributi di $R$ compaiono nella nostra decomposizione. Detto questo, possiamo ora dimostrare i tre punti che abbiamo citato poco fa.
+
+\begin{enumerate}
+    \item Ogni $R_i$ è in 3FN \\
+    Sappiamo che alcuni schema $R_i$ sono nella forma $XA_1, \ldots, A_h$ (per il primo for che unisce tutte le dipendenze con lo stesso determinante in una sola e per il secondo che unisce ogni dipendenza in un unico schema). In questo caso $X$ è ovviamente superchiave di $R_i$, dato che determina tutti gli altri attributi. Non solo: $X$ è anche chiave. Infatti, se parte di $X$ fosse superflua, allora qualcuna delle dipendenze $X \longrightarrow A_i$ avrebbe attributi ridondanti nel determinante, cosa impossibile però dato che $F$ è minimale (nel punto 2) del passaggio da un insieme $F$ a una copertura minimale eliminiamo infatti tutti gli attributi superflui nei determinanti). Poniamo ora per assurdo che $R_i$ non sia in 3FN. Questo significa che esiste una dipendenza $V \longleftarrow B \in \pi_{R_i}(F)^+$ (ossia in $F^+$ considerando però $VB \subseteq XA_1,\ldots,A_h$) con $B \notin V$, $V$ non superchiave di $R_i$ e $B$ non primo. Dato che $X$ è chiave di $R_i$, possiamo subito dire che $B \neq X$ (altrimenti $B$ non sarebbe primo, dato che farebbe parte di una chiave), dunque abbiamo $B = A_i$, con un $i$ che non conosciamo. Distinguiamo ora due casi:
+    \begin{itemize}
+        \item $V \subset X$:
+        In questo caso, dato che $V \longrightarrow A_i \in F^+$ (perché ricordiamo $B = A_i$), troviamo che $X \longrightarrow A_i$ ha almeno un attributo ridondante in $X$ (ricordiamo che $V \neq X$, dato che $V$ non è superchiave di $R_i$), il che è in contraddizione con la minimalità di $F$.
+        \item $V \nsubset X$:
+        Abbiamo dunque $V = YW$, dove $Y \subset X$ è la parte di $V$ in $X$, e \mbox{$W \subseteq A_1, \ldots, A_{i-1}, A_{i+1}, \ldots, A_h$} è la parte di $V$ negli $A$ (manca $A_i$ perché $B = A_i$ e \mbox{$B \notin V$}). Ovviamente $W \neq \varnothing$ (altrimenti torneremmo nel primo caso). Ora, preso \mbox{$F' = F - \{X \longrightarrow A_i\}$}, vogliamo dimostrare che ${F'}^+$ contiene sia $X \longrightarrow YW$ che \mbox{$YW \longrightarrow A_i$} (ossia $X \longrightarrow V$ e $V \longrightarrow B$). 
+        \begin{itemize}
+            \item $X \longrightarrow YW \in {F'}^+$ perché banalmente $Y \subset X$ e $W$ contiene solo $A_j \neq A_i$ le cui dipendenze $X \longrightarrow A_j$ sono tutte preservate in ${F'}^+$. 
+            \item Dimostrare che $YW \longrightarrow A_i \in {F'}^+$ è invece più complesso. Sappiamo che $X \longrightarrow R_i \in F^+$ ($X$ è chiave di $R_i$) e che $YW \longrightarrow R_i \notin F^+$ ($YW$ non è superchiave di $R_i$). Dunque abbiamo $X \notin V_F^+$. Questo significa che nel calcolo di $V_F^+$ la dipendenza $X \longrightarrow A_i$ non serve mai, dato che $X \notin V_F^+$. Allora $V_F^+ = V_{F'}^+$, e dato che $A_i \in V_F^+$, troviamo che $A_i \in V_{F'}^+$, ossia $V \longrightarrow A_i \in {F'}^+$.
+        \end{itemize}
+    \end{itemize}
+    A questo punto, per transitività possiamo facilmente concludere che $X \longrightarrow A_i \in {F'}^+$. Ma questo significa che $F$ non è minimale (il punto 3) in particolare non è rispettato), il che è in contraddizione con l'ipotesi.
+
+    Dato che entrambi i casi portano una contraddizione, troviamo che tutti gli schemi $R_i = XA_1, \ldots, A_h$ sono in 3FN. Lo stesso ragionamento può esser fatto anche per gli schemi $R_i = XA$, prodotti senza dover unire più dipendenze in una sola. Vediamo perché.
+        
+    Poniamo anche qui per assurdo che $XA$ non è in 3FN. Questo signfica che \mbox{$\exists V \longrightarrow B \in \pi_{R_i}(F)^+$} con $B \notin V$, $V$ non superchiave e $B$ non primo. Dato che $X$ è chiave di $R_i$, troviamo che $B \notin X$ (essendo primo): dunque $B = A$. Ora, se $V \subset X$ allora $V \longrightarrow A \in F^+$ (perché $B = A$) contraddice la minimalità di $F$, dato che $X \longrightarrow A$ in questo caso diventerebbe una dipendenza superflua. Se invece $V \nsubset X$ allora avremmo $V = YA$, il che renderebbe superflua la dipenenza $V \longrightarrow A$, che invece è presente in $F$, e tutto ciò contraddice ancora una volta la minimalità di $F$. 
+
+    Ci manca da dimostrare solo che anche l'ultimo schema $R'$, aggiunto dall'if finale nel caso nessuno degli schemi precedenti contenga una chiave $K$ di $R$. Lo schema è quindi $R' = K$. Banalmente, dato che $K$ non è solo chiave di $R$ ma anche di $R'$, troviamo che tutti gli attributi in $R'$ sono attributi primi, dunque $R'$ è in 3FN.
+
+    Possiamo dunque concludere che tutti i sottoschemi generati dall'algoritmo sono in 3FN. $\blacksquare$
+
+    \item $\rho$ preserva le dipendenze in $F$ \\
+    Sia $G = \bigcup_{i = 1}^k \pi_{R_i}(F)$ l'insieme delle dipendenze di $F^+$ che si trovano dentro un sottoschema $R_i$. Sappiamo che $\forall X \longrightarrow A \in F \enspace XA$ si trova in un sottoschema di $\rho$ (lo stesso se non ci sono altre dipendenze con $X$ a sinistra, oppure $XY$ se ce ne sono, con ovviamente $A \in Y$). Questo significa che ogni dipendenza di $F$ si trova nell'insieme di dipendenze di un sottoschema $R_i$ ($X \longrightarrow A$ si trova sempre o in $XA$ o in $XY$, dipende quale dei due esiste). Dunque ogni dipendenza di $F$ è in $G$, il che significa che $G \supseteq F$ e quindi $G^+ \supseteq F^+$. Dato che $G^+ \subseteq F^+$ per definizione stessa di $G$ (all'interno ci sono solo dipendenze provenienti da $F$), concludiamo facilmente che $G^+ = F^+$. Questo significa che $F \equiv G$, e che quindi in $\rho$ non si perdono dipendenze da $F$. $\blacksquare$
+    \item $\rho$ ha un join senza perdita \\
+    Questa affermazione la diamo per vera senza dimostrarla. $\blacksquare$
+\end{enumerate}
+
+\subsection{Esempio di decomposizione}
+
+Vediamo ora un esempio di decomposizione di uno schema $R$. Preso $R = \{ABCDEH\}$ e un insieme \mbox{$F = \{AB \longrightarrow CD, C \longrightarrow E, AB \longrightarrow E, ABC \longrightarrow D\}$}, vogliamo:
+\begin{enumerate}
+    \item Dimostrare che $R$ non è in 3FN
+    \item Trovare una copertura minimale $G$ di $F$
+    \item Trovare una decomposizione corretta di $R$
+\end{enumerate}
+
+Per dimostrare che $R$ non è in 3FN dobbiamo trovare una dipedenza $X \longrightarrow A$ con $X \neq A$ appartenente ad $F^+$, $X$ non superchiave e $A$ non primo. Prendiamo dunque tutte le dipendenze $X \longrightarrow A$ con $X \neq A$ e verifichiamo che rispettino almeno una condizione (appena ne troviamo una che non rispetta entrambe le condizioni possiamo subito affermare che $R$ non è in 3FN).
+
+Partiamo da $AB \longrightarrow C$ (questa dipendenza fa parte di $F^+$ ma non di $F$, dato che proviene da $AB \longrightarrow CD$ che viene divisa in $AB \longrightarrow C$ e $AB \longrightarrow D$). Dato che $(AB)_F^+ = \{AB\}$, troviamo che $AB$ non è superchiave. Ora, dato che $ABH$ non dipendono da nessuno, sappiamo che devono sicuramente far parte della chiave. Dato che $(ABH)_F^+ = R$, troviamo che $ABH$ è proprio chiave di $R$ (ed è l'unica, dato che questi tre attributi devono stare in tutte le chiavi e ogni chiave non deve avere attribtui superflui). Visto che $C \notin ABH$, troviamo che $C$ non è primo. Dunque questa dipendenza del tipo $X \longrightarrow A$, con $X \neq A$, ha $X$ non superchiave e $C$ non primo: questo significa che $R$ non è in 3FN.
+
+Vogliamo ora trovare una copertura minimale $G$ di $F$. Per farlo possiamo seguire i passi descritti nella Proposizione \ref{propos-copertura-minimale}:
+\begin{enumerate}
+    \item Trasformiamo $F$ in \mbox{$F = \{AB \longrightarrow C, AB \longrightarrow D, C \longrightarrow E, AB \longrightarrow E, ABC \longrightarrow D\}$}, un insieme con dipendenze con solo un attributo a destra.
+    \item Abbiamo quattro dipendenze che possiamo provare a ridurre:
+    \begin{itemize}
+        \item $AB \longrightarrow C$ \\
+        Se eliminiamo $B$, troviamo la dipendenza $A \longrightarrow C$. Affinché questa dipendenza non modifichi $F$, è necessario che $C \in A_F^+$, ma dato che $A_F^+ = \{A\}$, $C \notin A_F^+$. Questo significa che non si può sostituire $AB \longrightarrow C$ con $A \longrightarrow C$. Lo stesso discorso può esser fatto con la dipendenza $B \longrightarrow C$ (anche qui $B_F^+ = \{B\}$).
+        \item $AB \longrightarrow D$ \\
+        Dato che possiamo usare le chiusure già calcolate in passato, troviamo che anche in questo caso $AB$ non si può minimizzare, dato che $D \notin A_F^+$ e $D \notin B_F^+$.
+        \item $AB \longrightarrow E$ \\
+        Anche qui discorso analogo: dato che $E \notin A_F^+$ e $E \notin B_F^+$, concludiamo che $AB$ non si può minimizzare.
+        \item $ABC \longrightarrow D$ \\
+        Qui la situazione cambia. Infatti, dato che $AB \longrightarrow D$ è già presente in $F^+$, questa dipendenza $ABC \longrightarrow D$ è superflua e quindi eliminabile.
+    \end{itemize}
+    Otteniamo dunque $F = \{AB \longrightarrow C, AB \longrightarrow D, C \Longrightarrow E, AB \longrightarrow E\}$.
+    \item Dobbiamo controllare che tutte le dipendenze presenti in $F$ non siano superflue:
+    \begin{itemize}
+        \item $AB \longrightarrow C$ \\
+        Presa $H = F - \{AB \longrightarrow C\}$ (per ogni dipendenza chiameremo $H$ l'insieme uguale ad $F$ ma che non ha al proprio interno la dipendenza presa in considerazione), affinché questa dipendenza sia superflua è necessario che $C \in (AB)_H^+$. Dato che $(AB)_H^+ = \{ABDE\}$, troviamo che $C \notin (AB)_H^+$, e dunque troviamo che la dipendenza $AB \longrightarrow C$ non è eliminabile.
+        \item $AB \longrightarrow D$ \\
+        Anche in questo caso dobbiamo verificare che $D \in (AB)_H^+$. Non possiamo, però, riprendere la chiusura $(AB)_H^+$ usata per l'altra dipendenza, dato che questo insieme $H$ ora è diverso da quello di prima (prima $H$ era $F$ senza $AB \longrightarrow C$, ora è $F$ senza $AB \longrightarrow D$). Dato che $(AB)_H^+ = \{ABCE\}$, troviamo che $D \notin (AB)_H^+$, e dunque troviamo che la dipendenza $AB \longrightarrow D$ non è eliminabile. 
+        \item $C \longrightarrow E$ \\
+        Verifichiamo se $E \in C_H^+$. Dato che $C_H^+ = \{C\}$, troviamo che $E \notin C_H^+$. Dunque la dipendenza $C \longrightarrow E$ non è eliminabile.
+        \item $AB \longrightarrow E$ \\
+        Verifichiamo se $E \in (AB)_H^+$. Dato che $(AB)_H^+ = \{ABCDE\}$, troviamo che $E \in (AB)_H^+$. Dunque la dipendenza $AB \longrightarrow E$ è eliminabile.
+    \end{itemize}
+    Otteniamo dunque $G = \{AB \longrightarrow C, AB \longrightarrow D, C \longrightarrow E\}$. Questa è la copertura minimale di $F$ che cercavamo.
+\end{enumerate}
+
+Ora che abbiamo una copertura minimale $G$ di $F$, possiamo effettuare una decomposizione corretta di $R$. Per farla non ci basta far altro che seguire l'algoritmo \code{Decomposizione}.
+\begin{itemize}
+    \item Il primo for trasforma $G$ in $G = \{AB \longrightarrow CD, C \longrightarrow E\}$
+    \item Il secondo for crea $\rho = \{ABCD, CE\}$
+    \item Il terzo for non fa nulla: infatti, non c'è nessuno schema $R_i$ contenuto in un altro schema $R_j$ in $\rho$
+    \item L'ultimo if inserisce in $\rho$ lo schema $ABH$, necessario dato che nessun sottoschema conteneva la chiave $ABH$ di $R$
+\end{itemize}
+
+La decomposizione $\bm{\rho = \{ABCD, CE, ABH\}}$ è quindi una decomposizione corretta di $R$.
+
+\chapter{Implementazione fisica}
+
+Un database vive ovviamente nella memoria secondaria (HDD o SSD) che, al contrario della memoria primaria (RAM), è persistente nel tempo. In questo capitolo studieremo come sono disposti i dati di un database all'interno della memoria secondaria.
+
+\section{Accessi alla memoria secondaria}
+
+Per lavorare sui dati del database è necessario ovviamente effettuare degli accessi alla memoria secondaria. Il problema, però, è che accedere alla memoria secondaria costa: circa $\SI{100}{\micro\second}$ per un SSD e circa $\SI{10}{ms}$ per un HDD. In entrambi i casi, il tempo di trasferimento dati è decisamente maggiore rispetto al tempo di elaborazione della CPU. Per quesot motivo, il \textbf{costo di un'operazione} sulla base di dati si calcola in base al numero di accessi alla memoria secondaria che questo richiede: un'operazione che richiede $1$ accesso costerà quindi molto di meno di una che ne richiede $10$, ad esempio. In particolare, per accesso intendiamo il \textbf{trasferimento di un blocco} da memoria secondaria a principale (\textit{lettura} di un blocco) o viceversa (\textit{scrittura} di un blocco).
+
+Ci sono due gestori che ci aiutano nel comunicare con le varie memorie:
+\begin{itemize}
+    \item Il \textbf{gestore della memoria permanente} dà un astrazione della memoria secondaria come un insieme di file logici fatti di pagine fisiche, nascondendo tutte le caratteristiche dei dischi al SO
+    \item Il \textbf{gestore del buffer} si occupa invece del trasferimento delle pagine tra la cache (memoria temporanea) e la memoria permanente. Offre una visione della memoria permanente al SO come un semplice insieme di pagine utilizzabili in memoria temporanea, senza sapere quando le pagine vengano effettivamente trasferite tra l'una e l'altra. Ad esempio, se viene richiesta la pagina $7$ di un certo file, il gestore del buffer la restituisce senza dire da dove ha preso la pagina. In particolare, questo la prende in memoria secondaria solo se questa non è già presente in cache, ma tutto questo accade allo scuro del SO e del DBMS.
+\end{itemize}
+
+\section{Rappresentazione fisica del modello relazionale}
+
+Nel modello relazionale, ogni relazione diventa un \textbf{file di record}, dove ogni file ha lo stesso formato corrispondente allo schema della relazione (per stesso formato intendiamo lo stesso numero e tipo di campi). Ad ogni tupla corrisponde un record e ad ogni attributo un campo. 
+
+Oltre ai vari campi, in un record possono esserci all'inizio dei byte che danno informazioni sul record stesso, come ad esempio il tipo di record (utile quando nello stesso blocco sono presenti record di file diversi) o la lunghezza del record (utile se ci sono dei campi variabili). In particolare, se sono presenti campi di lunghezza variabile, per trovare tali campi all'interno del blocco ci sono due possibilità:
+\begin{itemize}
+    \item O si usano dei \textbf{contatori} all'inizio di ogni campo variabile, che indica quanto è lungo tale campo
+    \item O si usano degli \textbf{offset} all'inizio del record, che ci dicono, per ogni campo di lunghezza variabile, a quale byte andare del record per trovare tale campo. Questa solitamente è la scelta più efficiente, ma è sempre necessario mettere prima tutti i campi fissi e solo dopo quelli variabili.
+\end{itemize}
+
+Ad esempio, se abbiamo un record con 3 campi \code{matr} (di $\SI{4}{B}$ fisso), \code{cognome = "Rossi"} (di $\SI{5}{B}$, variabile) e \code{indirizzo = "Via Roma 1"} (di $\SI{10}{B}$, variabile), bastano due offsett all'inizio da due byte l'uno \code{[8]} e \code{[13]} che ci dicono che il campo \code{cognome} si trova al byte $8$ (byte $0-1$ occupati per il primo offset, byte $2-3$ per il secondo e byte $4-7$ per \code{mart}), e che il campo \code{indirizzo} si trova al byte $13$ (byte $8-12$ per \code{cognome}).
+
+All'interno dei record è possibile anche trovare dei \textbf{puntatori} a altri record o a dei blocchi. Questi puntatori sono rappresentabili in due modi:
+\begin{itemize}
+    \item O tramite l'\textbf{indirizzo del primo byte} sul disco del record/blocco che vogliamo puntare
+    \item O, solo per i record, tramite una \textbf{coppia} $\bm{(b,k)}$, dove $b$ è l'indirizzo del blocco che contiene il record e $k$ è la chiave che identifica il record in tale blocco
+\end{itemize}
+
+Se si utilizza la coppia è possibile anche spostare il record all'interno del suo blocco senza creare problemi: infatti, la chiave $k$ ci permette di arrivare sempre al record a cui puntiamo. Questo invece non vale se utilizziamo l'indirizzo: se infatti il record viene spostato, l'indirizzo vecchio non punterà più a lui e dunque diventerà invalido (in questo caso il puntatore diventa un \textit{dangling pointer}, ossia un puntatore che punta a una posizione non più valida).
+
+Anche in un blocco, oltre a tutti i vari record, possono esserci delle informazioni sul blocco stesso e dei puntatori ad altri blocchi. 
+
+Per quanto riguarda le informazioni sul blocco, dividiamo due casi:
+\begin{itemize}
+    \item Se il blocco contiene solo \textbf{record di lunghezza fissa} (ossia record senza campi di lunghezza variabile), allora il blocco viene \textbf{suddiviso} in aree (sottoblocchi) di lunghezza fissa, ognuna delle quali può contenere un record. Ad ogni area è poi assegnato un bit usato/non usato, e tutti questi bit sono raccolti in pochi byte all'inizio del blocco. È utile raccogliere tutti questi bit perché così, ogni volta che si vuole inserire un nuovo record, basta leggere quei pochi bit per capire dove questo nuovo record va inserito, e non tutto il blocco.
+    \item Se il blocco contiene \textbf{record di lunghezza variabile} allora ci sono due possibili strade:
+    \begin{itemize}
+        \item O si inserisce all'inizio di ogni record un campo che ne specifica la lunghezza in byte
+        \item O si ponte all'inizio del blocco una \textbf{directory} contenente dei puntatori (gli offset) ai singoli record nel blocco. Questa directory può essere implementata o usando un campo che ne specifica il numero di puntatori, o creando una lista di puntatori, la cui fine è specificata da uno $0$, oppure assegnandole una dimensione fissa, scrivendo $0$ negli spazi in più che non contengono alcun puntatori.
+    \end{itemize}
+\end{itemize}
+
+\section{Organizzazione dei file}
+
+
+In questa sottosezione esamineremo diversi tipi di organizzazione fisica dei file che consentono la \textbf{ricerca di un record} in base a uno o più \textbf{campi chiave} (questa chiave è diversa da tutte le chiavi di cui abbiamo sempre parlato perché \textit{non sempre identifica univocamente un record all'interno di un file}).
+
+È importante studiare l'organizzazione fisica dei dati perché questa può rendere più efficiente l'esecuzioni di particolari richieste sul DB. In particolare, in base all'organizzazione sviluppata alcune operazioni saranno molto più efficienti rispetto ad altre. Questo significa che quando si progetta l'organizzazione fisica di una base di dati è importante tenere a mente quali operazioni saranno più effettuate sulla base di dati così da organizzare fisicamente i dati in modo da favorirle. 
+
+\subsection{Organizzazione seriale}
+
+\begin{Definizione}[Organizzazione seriale]
+\label{def-orgnanizzazione-seriale}
+Nell'\textbf{organizzazione seriale} (o \textbf{file heap}) i dati sono memorizzati in modo disordinato (seguendo l'ordine d'inserimento), ed è per questo motivo che è detta anche \textbf{non organizzazione}. È semplice e a basso costo di memoria, ma è poco efficiente e funziona solo per pochi dati.
+\end{Definizione}
+
+In termini di inserimento,  se sono ammessi duplicati, i risultati sono ottimi: un record viene sempre inserito come ultimo record del file (operazione velocissima). Questo significa che tutti i blocchi dedicati a un file heap sono sempre pieni tranne che per l'ultimo (infatti allochiamo un nuovo blocco solo quando l'ultimo si è riempito). Proprio per questo motivo l'organizzazione seriale è anche a basso costo: richiede solo il numero di blocchi che veramente le servono. L'accesso ai file avviene poi attraverso la directory.
+
+In termini di ricerca, però, fatica moltissimo. Infatti, se si vuole cercare un record occorre leggere tutto il file, partendo dal primo fino a incotrare il record desiderato. Cerchiamo di calcolare il costo medio di questa operazione. Poniamo $N$ il numero di record, $R$ il numero di record per blocco, e $n = N/R$ il numero di blocchi necessari per memorizzare gli $N$ record. Per accedere a ogni record al blocco i-esimo servono $i$ accessi: questo significa che il costo medio è la somma dei costi di accesso ad ogni record divisa per il numero di record, ossia:
+\[
+\text{Accessi Medi} = \frac{R \cdot 1 + R \cdot 2 + \ldots + R \cdot n}{N} =  \frac{R}{N} \cdot \frac{n(n+1)}{2} = \frac{1}{n}\frac{n(n+1)}{2} = \frac{n+1}{2} \approx \frac{n}{2}
+\]
+
+Questo significa che una ricerca, in media, accede a $\bm{\frac{n}{2}}$ blocchi prima di poter ritornare il record richiesto. E questo solo se ci troviamo nel caso \textbf{senza duplicati}. Se infatti fossero ammessi anche duplicati e volessimo cercare tutti i record con una certa chiave, dovremmo accedere sempre ad $n$ blocchi, ogni volta.
+
+\begin{Proprieta}[Costi organizzazione seriale]
+\label{prop-costi-organizzazione-seriale}
+\begin{itemize}
+    \item \itb{Ricerca} \\
+    Una ricerca \textbf{senza duplicati} costa circa $\bm{\frac{n}{2}}$ accessi, mentre con \textbf{duplicati ammessi} costa $\bm{n}$ accessi (dato che si vogliono trovare tutti i possibili record con la chiave data)
+    \item \itb{Inserimento} \\
+    Un inserimento con \textbf{duplicati ammessi} costa solo $\bm{2}$ accessi (uno in lettura per prendere l'ultimo blocco e uno in scrittura per riscrivere l'ultimo blocco), mentre \textbf{senza duplicati} costa circa $\bm{n + 2}$ accessi (bisogna infatti prima verificare che il record non sia già presente per poterlo inserire)
+    \item \itb{Modifica/Cancellazione} \\
+    Una modifica/cancellazione \textbf{senza duplicati} costa quanto una ricerca + $1$ accesso necessario per la scrittura, per un totale di circa $\bm{\frac{n}{2} + 1}$ accessi, mentre con \textbf{duplicati ammessi} costa ben $\bm{n + d}$ accessi, dove $d$ è il numero di blocchi dove sono distribuiti i record con quella chiave (bisogna infatti trovare tutti i record con una ricerca, che senza duplicati costa $n$, e riscriverli tutti)
+\end{itemize}
+\end{Proprieta}
+
+\subsection{Organizzazione sequenziale}
+
+\begin{Definizione}[Organizzazione sequenziale]
+\label{def-organizzazione-sequenziale}
+Nell'\textbf{organizzazione sequenziale} i dati sono ordinati secondo i valori di un insieme di attributi $A_1, \ldots, A_n$: si parla in questo caso di \textbf{organizzazione sequenziale ordinata su} $\bm{A_1, \ldots, A_n}$. 
+\end{Definizione}
+
+Questa organizzazione è ottima per la ricerca di record che hanno un valore specificato su $A_1, \ldots, A_n$, ma diventa più complessa quando iniziano ad arrivare tanti inserimenti. Per questo motivo, è consigliato usare l'organizzazione sequenziale solo \textbf{dopo aver inserito tutti i dati}. 
+
+\subsection{Organizzazione hash}
+
+Abbiamo visto come rendere veloce la ricerca di record che hanno un valore specificato su un certo insieme di attributi in collezioni statiche (ossia senza inserimenti). È possibile fare ciò anche in collezioni dinamiche. Per farlo, esistono due organizzazioni:
+\begin{itemize}
+    \item \textbf{organizzazione calcolata} (o procedurale)
+    \item \textbf{organizzazione ad albero o indice}
+\end{itemize}
+
+Vediamo ora una particolare organizzazione calcolata, che prende il nome di \textbf{organizzazione hash}.
+
+\begin{Definizione}[Organizzazione hash]
+\label{def-organizzazione-hash}
+Nell' \textbf{organizzazione hash} i file vengono organizzati come dei \textbf{file hash}, ossia vengono divisi in blocchi, chiamati \textbf{bucket}, numerati da $0$ a $B-1$, dove ciascun bucket è costituito da un blocco che può anche essere seguito da più blocchi in fila collegati tramite puntatori. Ogni bucket è organizzato come un file heap (segue quindi un'organizzazione seriale).
+\end{Definizione}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{buckets.png}
+\caption{Organizzazione fisica dei file hash tramite bucket}
+\label{fig-buckets}
+\end{figure}
+
+L'accesso ai vari bucket avviene tramite una \textbf{bucket directory}, che contiene $B$ elementi e che, all'i-esimo elemento, contiene l'indirizzo al primo blocco dell'i-esimo bucket, che prende il nome di \textbf{bucket header}. Di solito, dato che l'inserimento di un record avviene sull'ultimo blocco del bucket (essendo questi organizzati come dei file heap), è opportuno tenere un puntatore anche all'ultimo blocco, così da rendere l'inserimento molto più veloce.
+
+Questa organizzazione è detta organizzazione hash perché, preso un record che ha valore $v$ rispetto alla chiave scelta per organizzare i vari record, il numero del bucket in cui questo record deve trovarsi è calcolato tramite una \textbf{funzione hash} $h$. 
+
+Una funzione hash di solito, per restituire un valore tra $0$ e $B-1$ in modo uniforme, trasforma la chiave $v$ in un intero, lo divide per $B$, e fornire il resto della divisione come numero del bucket. Se ad esempio si ha $v = 100101111010$, si deve prima dividere $v$ in gruppi di bit di uguale lunghezza, come ad esempio $4$, poi sommare tali gruppi e dividere il risultato per il numero di bucket. In questo caso, se prendiamo $B =3$, troviamo come indice bucket $2$ ($1001 + 0111 + 1010 = 26$, che diviso per $3$ dà resto $2$). 
+
+Se la funzione hash distribuisce uniformemente i record nei diversi bucket, troviamo che ogni bucket ha al suo interno $n/B$ blocchi, e dunque ogni operazione costa $1/B$-esimo rispetto a quanto costa in un file heap. Aumentando il numero di bucket, dunque, i costi delle varie operazioni diminuiscono, ma aumentano i costi in memoria, dato che ogni bucket deve aver assegnato almeno un blocco. E, se si eccede con il numero di bucket, è possibile che la bucket directory diventi così grande da non poter esser mantenuta in memoria principale: se questo accade il numero di accessi aumenta molto, dato che sono necessari degli accessi in memoria secondaria anche solo per poter leggere la bucket directory.
+
+\begin{Proprieta}[Costi organizzazione hash]
+\label{prop-costi-organizzazione-hash}
+$B = \text{numero di bucket}$
+\begin{itemize}
+    \item \itb{Ricerca} \\
+    Una ricerca \textbf{senza duplicati} costa circa $\bm{\frac{n}{2B}}$ accessi, mentre con \textbf{duplicati ammessi} costa $\bm{\frac{n}{B}}$ accessi.
+    \item \itb{Inserimento} \\
+    Un inserimento con \textbf{duplicati ammessi} costa $\bm{2}$ accessi, mentre \textbf{senza duplicati} costa circa $\bm{\frac{n}{B} + 2}$ accessi.
+    \item \itb{Modifica/Cancellazione} \\
+    Una modifica/cancellazione \textbf{senza duplicati} costa quanto una ricerca + 1 accesso necessario per la scrittura, ossia circa $\bm{\frac{n}{2B} + 1}$ accessi, mentre con \textbf{duplicati ammessi} costa ben $\bm{\frac{n}{B} + d}$ accessi, dove $d$ è il totale di blocchi dove sono distribuiti i record con quella chiave.
+\end{itemize}
+\end{Proprieta}
+
+\subsubsection*{Esempio riguardo l'organizzazione hash}
+
+Per capire veramente i costi dell'organizzazione hash vediamo un esempio. Ipotizziamo di avere un file con $250.000$ record, dove ogni record occupa $300$ byte di cui $75$ per la chiave, e dove ogni blocco contiene $1024$ byte di cui $4$ sono utilizzati per il puntatore al blocco successivo. Ci chiediamo:
+\begin{enumerate}[label=\alph*)]
+    \item Se usiamo l'organizzazione hash con $1200$ bucket, quanti blocchi servono per la bucket directory?
+    \item Assumendo una distribuzione uniforme della funzione hash, quanti blocchi servono per bucket?
+    \item Assumendo sempre una distribuzione uniforme, qual è il numero medio di accessi per verificare se un record è presente nel file?
+    \item Assumendo sempre una distribuzione uniforme, quanti bucket dovremmo creare per avere un numero medio di accessi $\leq 10$ per una ricerca?
+\end{enumerate}
+
+Assumiamo, inoltre, che ogni record è contenuto in un solo blocco, che i blocchi sono allocati per intero, che non sono ammessi duplicati e che in ogni blocco tutto lo spazio non destinato ai puntatori è destinato ai record.
+
+Abbiamo dunque $N = 250.000$ record e $R = (1024 - 4)/300 = 3.4 = 3$ (arrotondiamo per difetto) record per blocco.
+
+\begin{enumerate}[label=\alph*)]
+    \item Indichiamo con $B$ il numero di bucket (quindi $B = 1200$) e con $BD$ il numero di blocchi utilizzati per la bucket directory. Dato che la bucket directory è un array di puntatori, verifichiamo in un blocco quanti puntatori entrato: $PB = 1024/4 = 256$ puntatori per blocco. Dato che abbiamo $1200$ bucket, ci servono $B/PB = 4.69 = 5$ (arrotondiamo per eccesso) blocchi per la bucket directory, ossia $\bm{BD = 5}$.
+    \item Indichiamo con $BB$ il numero di blocchi per bucket. Dato che abbiamo $N = 250.000$ record in totale da distribuire equamente su $1200$ blocchi, troviamo che ogni bucket ha $N/B = 208.33 = 208$ (arrotondiamo per difetto) record per bucket, e dato che ogni blocco contiene $R = 3$ record, troviamo che ogni bucket ha $(N/B)/R = 69.33 = 70$ (arrotondiamo per eccesso) blocchi, ossia $\bm{BB} = 70$. 
+    \item Sappiamo che il numero medio di accessi è $1/B$-esimo rispetto al numero di accessi necessari in un file heap, che è $\frac{n}{2}$. Dunque il numero di accessi medio è $\frac{n}{2B}$, dove $n$ è il numero di blocchi necessari per rappresentare tutti i record. Dato che abbiamo $BB = 70$ blocchi per bucket, e dato che abbiamo $B = 1200$ bucket, troviamo che $n = BB \cdot B = 84000$ blocchi totali. Dunque il numero di accessi medio è $\frac{n}{2B} = \bm{35}$ blocchi.
+    \item Se vogliamo $\frac{n}{2B} \leq 10$ dobbiamo far in modo che $\frac{n}{B} \leq 20$, ossia che $BB \leq 20$. Dato che $BB = (N/B)/R$, troviamo che $N/B \leq 20R$, ossia $B \geq N/20R = 4166$. Sono dunque necessari almeno $\bm{B = 4166}$ bucket per poter avere un numero medio di accessi $\leq 10$.
+\end{enumerate}
+
+\section{Indici}
+
+\subsection{Basta ordinare i record}
+
+Tutte le organizzazioni viste fino ad ora richiedevano la riorganizzazione fisica dei record all'interno dei file. Esistono però dei metodi di accesso che non toccano mai i record, ma che si basano invece su delle strutture ausiliarie per localizzare i vari record all'interno del file. Le più importanti strutture sono gli \textbf{indici}.
+
+\begin{Definizione}[Indici]
+\label{def-indici}
+Gli \textbf{indici} sono delle strutture ausliarie che, preso un valore di ricerca detto \textit{chiave}, individuano la posizione del record a cui è associata tale chiave.  \\
+\NB Ricoridamo ancora una volta che questa chiave non deve essere per forza una chiave della relazione del file.
+\end{Definizione}
+
+Il loro funzionamento è praticamente identico a quello degli indici dei libri: se si vuole cercare un dato argomento $x$ in un libro, piuttosto che cercare tale argomento leggendo tutto il libro basta consultare l'indice che ti dirà dove si trova quell'argomento nel libro.
+
+Esistono diversi tipi di indici, ma i più diffusi sono gli indici \textbf{ISAM} e gli indici \textbf{ad albero}. In generale, però, tutti gli indici sono rappresentati come una coppia $\bm{(K,P)}$, dove $K$ è la chiave a cui l'indice è collegato e $P$ è il riferimento in memoria dove dovrebbe trovarsi il record a cui la chiave è collegata. Ogni coppia $(K,P)$ è detta \textit{data entry}.
+
+\subsection{Proprietà degli indici}
+
+\begin{Proprieta}[Clustered vs Unclustered]
+\label{prop-indici}
+Un indice è detto \textbf{clustered} se l'ordine delle chiavi nell'indice corrisponde all'ordine dei record nel file. È detto invece \textbf{unclustered} se i due ordini non sono collegati tra loro.
+\end{Proprieta}
+
+Se abbiamo un indice con $A_1, \ldots, A_n$ chiavi in questo ordine, l'indice è clustered solo se i record riferiti a queste stesse chiavi si trovano in questo stesso ordine nel file. Se ad esempio abbiamo un indice con le chiavi $A,B,C,D$, l'indice è clustered solo se le chiavi compaiono nel file sempre nell'ordine $A,B,C,D$.
+
+Nei vari DBMS commerciali è possibile specificare quale tipo di indice si vuole utilizzare. In particolare:
+\begin{itemize}
+    \item In \textbf{SQL Server} è possibile usare entrambi i tipi di indici senza alcun problema, usando le parole chiavi \code{CLUSTERED} e \code{NONCLUDESTERED}. Ad esempio, se si vuole creare un indice clustered, si può scrivere \mbox{\code{CREATE CLUSTERED INDEX indice\_customer ON Customers(CustomerID)}}, dove \code{indice\_customer} è il nome dell'indice, \code{Customer} è il nome della relazione e \code{CustomerID} è la chiave su cui si sta creando l'indice.
+    \item In \textbf{MySQL} è invece possibile usare indici clustered solo sulla primary key. Se si vuole invece creare un indice su un attributo non chiave, questi sono sempre unclustered.
+    \item In \textbf{PostgreSQL} gli indici sono sempre unclustered di base, ma è possibile usare il comando \code{CLUSTER} per riordinare i record in modo da seguire l'ordine di un indice scelto, scrivendo ad esempio \code{CLUSTER Customers USING indice\_customer}, che significa "riordina i record di \code{Customer} basandoti sull'indice \code{indice\_customer}.
+    \item In \textbf{Oracle}, dato che gli indici sonoseparati dalle tabelle, non esistono dei veri indici clustered. È però possibile usare delle IOT (Index-Organized Tables), ossia delle tabelle dove i dati sono memorizzati seguendo la struttura dell'indice. 
+\end{itemize}
+
+È utile avere un indice clustered quando si vogliono effettuare tante ricerce di record vicini tra loro sull'indice. Bastano infatti pochi accessi al disco dato che i record richiesti sono vicini tra loro anche fisicamente. Dato che è possibile avere un solo indice clustered (dato che dipende dall'ordinamento fisico dei record), è improtante scegliere come indice clustered per un file quello che più spesso viene utilizzatto per effettuare ricerche di record vicini tra loro.
+
+\begin{Proprieta}[Denso vs Sparso]
+\label{def-densi-sparsi}
+Un indice è detto \textbf{denso} se possiede un puntatore per ogni valore della chiave $K$ presente nel file. È invece detto \textbf{sparso} se esiste un puntatore per ogni blocco del file.
+\end{Proprieta}
+
+Se abbiamo ad esempio $5$ blocchi, ognuno dei quali contiene $10$ record, un indice denso ha in totale $50$ puntatori, mentre uno sparso solo $5$. Gli indici sparsi sono quindi meno diretti, ma funzionano solo se sono \textbf{clustered}. Infatti, possiamo puntare solo ai singoli blocchi e non ai singoli record solo se sappiamo quali record sono presenti in quei blocchi. Se non abbiamo questa informazione, che ci è fornita solo negli indici clustered, dove l'ordine dei record coincide con quello dell'indice, non potremmo memorizzare solo i puntatori ai singoli blocchi ma dovremmo memorizzare i puntatori ai singoli record, come si fa per gli indici densi. Questo significa che in un singolo file può essre presente \textbf{al più} un indice sparso, mentre possono esserci più puntatori densi.
+
+Nei DBMS commerciali non si esplicita con una parola chiave se un indice è denso o sparso, come invece accadeva per gli indici clustered e unclustered. In generale, quasi tutti gli indici densi sono indici secondari, mentre gli indici sparsi si trovano praticamente solo negli indici primari. In generale, quando si crea un indice clustered quasi sempre il DBMS crea in automatico un indice sparso, mentre quando si crea un indice unclustered (o senza specifica clustered/unclustered), il DBMS crea in automatico un indice denso.
+
+\subsection{Indici ISAM}
+
+\begin{Definizione}[Indici ISAM]
+\label{def-ISAM}
+Gli \textbf{indici SIAM} (Indexex Sequential Access Method) sono degli indici clustered con all'interno una lista di record $\bm{(K, \textbf{PageID})}$, che ci dicono "alla pagina PageID del file (chiamato \textbf{file principale}) ci sono diversi record, il cui primo ha, come valore chiave, $K$". Sono indici clustered perché sono ordinati sul valore chiave $K$, e questo è fondamentale per il loro funzionamento: infatti, essendo ordinati su $K$, ci basta conoscere il primo valore $K$ di ogni pagina per sapere in quella pagina quali record sono presenti e quali no (se ho alla pagina $X$ un primo valore $K = 10$ e alla pagina $X+1$ un primo valore $K = 15$, so già che tutti i record con valori $10 \leq K < 15$ o non sono presenti nel file o sono presenti nella pagina $X$).
+\end{Definizione}
+
+Indichiamo con $F$ (Fan Out) il numero di record $(K, \text{PageID})$ che una pagina di memoria può contenere. Se poniamo $B = \text{numero di pagine totali del file}$, troviamo che il costo massimo di una ricerca tramite indici ISAM è $\log_2 (B/F) + 1$. Infatti, con la ricerca binaria troviamo in al massimo $\log_2(B/F)$ operazioni l'entrata $(K, \text{PageID})$ che vogliamo, e con un'ultima operazione in più riusciamo a leggere quella pagina in memoria principale.
+
+Se $B/F$ rimane comunque molto grande come valore, è possibile creare un ulteriore file di indici di lunghezza $B/(F*F) = B/F^2$. In questo nuovo indice avremo delle entrate $(K, \text{PageID})$ che non ci portano alle pagine del file principale, ma a un altro indice che avrà a sua volta delle entrate $(K, \text{PageID})$ che invece questa volta ci portano alle pagine del file principale. 
+
+Questo stesso ragionamento può essere fatto creando fino a $h$ file di indici. È utile scegliere questo $h$ in modo da avere come ultimo indice un file con un solo blocco all'interno. Dato che ogni indice all'i-esimo livello ha al suo interno $B/F^i$ blocchi, troviamo che l'indice all'h-esimo livello deve avere $B/F^h = 1$, ossia $B = F^h \implies h = \log_F B$, che corrisponde all'altezza dell'albero formato dai diversi file degli indici.
+
+La radice di questo albero che si forma ha quindi un solo blocco che punta ai vari blocchi dell'indice di un livello inferiore, mentre le foglie sono dei blocchi che non puntano a blocchi di altri indici ma a blocchi del file principale. I nodi intermedi, infine, contengono una serie di record $(K_i, P_i)$, dove $P_i$ punta a un blocco di un nodo inferiore i cui valori $K$ sono maggiori di $K_i$ ma minori o uguali a $K_{i+1}$ ($K_i < K \leq K_{i+1}$). 
+
+\begin{Proprieta}[Costi ISAM a più livelli]
+\label{prop-costi-ISAM}
+$h = \text{altezza dell'albero formato dai vari blocchi indici e dai blocchi del file principale}$ (i blocchi del file principale aggiungono un livello all'altezza dell'albero)
+\begin{itemize}
+    \item \itb{Ricerca} \\
+    Una ricerca \textbf{senza duplicati} costa $\bm{h}$ accessi (dato che ci basta leggere una pagina per ogni indice per arrivare alla pagina che vogliamo), mentre con \textbf{duplicati ammessi} costa $\bm{h + m-1}$, dove $m$ è il numero di pagine che occupano i duplicati (dato che i record sono ordinati secondo $K$, tutti i duplicati sono vicini tra loro, dunque i costi aumentano solo in base al numero di duplicati presenti). Il $-1$ serve perché la prima pagina letta rientra nelle $h$ operazioni.
+    \item \itb{Inserimento} \\
+    Un inserimento con \textbf{duplicati ammessi} costa $\bm{h+1}$ accessi ($h$ accessi per arrivare alla pagina dove inserire il record e 1 accessi per riscrivere la pagina), e anche \textbf{senza duplicati} il costo rimane $\bm{h+1}$ (tutte le letture necessarie per controllare se il record esista già o meno avvengono sulle pagine già lette).
+    \item \itb{Modifica/Cancellazione} \\
+    Una modifica/cancellazione \textbf{senza duplicati} costa quanto una ricerca + 1 accesso necessario per la scrittura, ossia $\bm{h+1}$ accessi, mentre con \textbf{duplicati ammessi} costa $\bm{h + 2m - 1}$ accessi (ogni pagina dove sono presenti i duplicati và letta e riscritta). 
+\end{itemize}
+\end{Proprieta}
+
+\subsection{B-Tree e B+-Tree}
+
+La struttura degli alberi creati dagli indici ISAM a più livelli è molto simile alla struttura dei \textbf{B-Tree}, con una sola differenza: gli indici ISAM sono statici. Essendo invece i B-Tree delle strutture dinamiche, queste sono spesso preferite agli statici ISAM, dato che si adattano automaticamente a tutti gli inserimenti e alle cancellazioni che vengono effettuate su di essi. In particolare, usiamo una sottocategoria dei B-Tree, ossia i \textbf{B+-Tree}, che sono dei B-Tree i cui dati, però, sono contenuti solo nelle foglie, mentre nei nodi interni sono contenuti solo chiavi e puntatori per scendere verso i nodi più in basso. È evidente come questa struttura faccia proprio al caso nostro: infatti, le pagine interne, essendo pagine di indici, non hanno alcun bisogno di memorizzare altri dati oltre alle chiavi e ai puntatori. Le foglei invece conterranno al loro interno delle chiavi e dei puntatori, che in questo caso però non punteranno ad altri blocchi di indici, ma punteranno alle pagine del file prinicipale vero e proprio.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\textwidth]{B-tree.png}
+\caption{Un B+-Tree con 3 livelli: due per gli indici e uno per il file principale}
+\label{fig-b-tree}
+\end{figure}
+
+Più i blocchi dell'albero sono pieni meno blocchi sono necessari per memorizzare tutti i record. Questo significa che più i blocchi sono pieni più $h$ diventa piccolo, e dunque meno costano le varie operazioni. Per questo motivo, per convienzione si richiede che, per allocare un nuovo blocco, tutti i vecchi \textbf{siano pieni almeno per metà}, così da evitare sprechi.
+
+Chiamiamo ora $k$ l'altezza massima dell'albero, che si ottiene quando tutti i blocchi sono pieni al minimo, ossia quando sono pieni per metà. Detoniamo con $e$ il numero di record minimi presenti in un blocco del file principale e $d$ il numero di record minimi presenti in un blocco dell'indice. Con $N$ record sappiamo che il file principale avrà $N/e$ blocchi, mentre al livello 1 degli indici avremo $N/e$ record, che si traducono in $(N/e)/d = N/ed$ blocchi. Al livello 2 avremo $N/ed$ record, che si traducono in $(N/ed)/d = N/ed^2$ blocchi e così via: al livello i-esimo abbiamo $N/ed^i$ blocchi. Al livello $k$ dobbiamo avere solo un blocco, dunque poniamo $N/ed^k = 1$. Questo significa che $N = ed^k \implies k = \log_d (N/e)$. Possiamo dunque dire che $\bm{h = \textbf{O}(\log_d (N/e))}$.
+
+\begin{Proposizione}[Altezza massima]
+\label{propos-altezza-massima-btree}
+L'altezza massima raggiungibile in questi B+-Tree è $\bm{k = \log_d(N/e)}$.
+\end{Proposizione}
+
+\begin{Proprieta}[Costi B+-Tree]
+\label{prop-costi-b-tree}
+\begin{itemize}
+    \item \itb{Ricerca} \\
+    I costi della ricerca sono pari a quelli di un ISAM a più livelli: \textbf{senza duplicati} servono $\bm{h}$ accessi, con \textbf{duplicati ammessi} invece $\bm{h + m -1}$, dove $m$ è il numero di pagine che occupano i duplicati.
+    \item \itb{Inserimento} \\
+    Durante l'inserimento è possibile trovare piena la foglia nella quale si vuole inserire il record. Se questo dovesse accadere è necessario effettuare uno \textit{split}, ossia dividere la foglia in due blocchi. Questo split costa $2$ accessi (scrittura del nuovo blocco + riscrittura del padre), e dato che può propagarsi anche verso i livelli superiori, questo split può costare fino a $2k$ accessi, dove $k$ è l'altezza massima raggiungibile dal B+-Tree. Dunque il costo totale di un inserimento, \textbf{con o senza duplicati}, è $\bm{h + 2 + \O(k)}$.
+    \item \itb{Modifica} \\
+    Una modifica \textbf{senza duplicati} costa quanto una ricerca + 1 accesso necessario per la scrittura, ossia $\bm{h+1}$ accessi, mentre con \textbf{duplicati ammessi} costa $\bm{h + 2m - 1}$ accessi (ogni pagina dove sono presenti i duplicati và letta e riscritta). Tutto questo vale se la \textit{chiave rimane invariata}: se così non dovessere essere, i costi sono pari a quelli di una cancellazione.
+    \item \itb{Cancellazione} \\
+    Una cancellazione costa quanto una modifica ma con un accesso in più: infatti, è necessario eliminare anche il record nell'indice. Dunque una cancellazione \textbf{senza duplicati} costa $\bm{h + 2}$, mentre con \textbf{duplicati ammessi} costa $\bm{h + 2m}$. Una volta cancellato un record da un blocco indice è possibile che quel blocco diventi troppo vuoto: quando ciò accade è necessario effettuare un \textit{merge} tra lui e un suo blocco fratello, aggiornando di conseguenza il blocco padre. Questo merge può poi propagarsi ai blocchi superiori, e dato che il merge di un livello costa $2$ accessi (lettura del fratello + riscrittura del padre), è possibile che questo merge arrivi a costare $2k$ accessi. Dunque troviamo che una cancellazione \textbf{senza duplicati} costa $\bm{h + 2 + \O(k)}$ accessi, mentre con \textbf{duplicati ammessi} costa $\bm{h + 2m + \O(k)}$. 
+\end{itemize}
+\end{Proprieta}
+
+\newpage
+
+Vediamo due tabelle riassuntive riguardanti i costi delle diverse organizzazioni fisiche dei record: 
+
+    \begin{table}[H]
+\centering
+        \begin{tabular}{|p{0.2\textwidth}|p{0.15\textwidth}|p{0.15\textwidth}|p{0.15\textwidth}|p{0.2\textwidth}|}
+\hline
+\textbf{Organizzazione} & \textbf{Ricerca senza duplicati} & \textbf{Inserimento senza duplicati} & \textbf{Modifica senza duplicati} & \textbf{Cancellazione senza duplicati} \\ \hline
+\textbf{Heap} &
+$\frac{n}{2}$ & $n+2$ & $\frac{n}{2}+1$ & $\frac{n}{2}+1$ \\
+\hline
+\textbf{Hash} &
+$\frac{n}{2B}$ & $\frac{n}{B}+2$ & $\frac{n}{2B}+1$ & $\frac{n}{2B}+1$ \\
+\hline
+\textbf{ISAM} &
+$h$ & $h+1$ & $h+1$ & $h+1$ \\
+\hline
+\textbf{B+-Tree} &
+$h$ & $h+2+\O(k)$ & $h+1$ & $h+2+\O(k)$ \\
+\hline
+        \end{tabular}
+    \end{table}
+
+
+
+    \begin{table}[H]
+        \centering
+        \begin{tabular}{|p{0.2\textwidth}|p{0.15\textwidth}|p{0.15\textwidth}|p{0.15\textwidth}|p{0.2\textwidth}|}
+\hline
+\textbf{Organizzazione} & \textbf{Ricerca con duplicati} & \textbf{Inserimento con duplicati} & \textbf{Modifica con duplicati} & \textbf{Cancellazione con duplicati} \\ \hline
+\textbf{Heap} &
+$n$ & $2$ & $n+d$ & $n+d$ \\
+\hline
+\textbf{Hash} &
+$\frac{n}{B}$ & $2$ & $\frac{n}{B}+d$ & $\frac{n}{B}+d$ \\
+\hline
+\textbf{ISAM} &
+$h+m-1$ & $h+1$ & $h+2m-1$ & $h+2m-1$ \\
+\hline
+\textbf{B+-Tree} &
+$h+m-1$ & $h+2+\O(k)$ & $h+2m-1$ & $h+2m+\O(k)$ \\
+\hline
+\end{tabular}
+
+    \end{table}
+
 
 
 \end{document}
