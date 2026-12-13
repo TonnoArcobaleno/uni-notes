@@ -2557,11 +2557,11 @@ Cerchiamo dunque ora l'algoritmo che, preso un grafo diretto pesato e aciciclo, 
     \item Per \code{T[3,z]} vale lo stesso ragionamento visto con \code{T[2,z]} solo che, al posto di controllare \code{T[1,z']} per i vicni controlliamo \code{T[2,z']}.
 \end{itemize}
 
-Seguendo questa logica è possibile calcolare tutte le righe della matrice \code{T}. Presa dunque questa matrice, il peso del cammino di peso massimo tra $x$ e $y$ sarà \code{max(T[1,y], T[2,y], ..., T[n-1,y])} (controlliamo tutti i cammini di peso massimo da $x$ a $y$ con tutti i possibili archi da $1$ a $n-1$ e prendiamo quello con peso maggiore). Vediamo come si traduce questo in codice:
+Seguendo questa logica è possibile calcolare tutte le righe della matrice \code{T}. Presa dunque questa matrice, il peso del cammino di peso massimo tra $x$ e $y$ sarà \code{max(T[0,y], T[2,y], ..., T[n-1,y])} (controlliamo tutti i cammini di peso massimo da $x$ a $y$ con tutti i possibili archi da $0$ a $n-1$ e prendiamo quello con peso maggiore). Vediamo come si traduce questo in codice:
 
 \begin{lstlisting}[mathescape=true]
-CamminoMax(G,P,x,y): // G grafo aciclicoù
-    T = matrice (n-1) x n
+CamminoMax(G,P,x,y): // G grafo aciclico
+    T = matrice n x n inizializzata a null
     for z in V(G): // Prima riga
         if u == x:
             T[0,u] = 0
@@ -2630,7 +2630,9 @@ RossoBlu(G,C,x,y):
 
 Dato che l'ordine topologico costa $\O(n+m)$, e dato che il for $u$ in ordine costa $\O(n)$ e il for interno ha un costo totale di $\O(m)$ spalmato lungo tutte le iterazioni (sempre per il discorso della somma dei gradi dei diversi nodi che è un $\O(m)$), troviamo che il nostro algoritmo ha un costo $T(n) = \O(n+m)$, come volevamo.
 
-\section{Riordinare progetti}
+\section{Progetti e processi}
+
+\subsection{Esercizio sui progetti}
 
 Preso un progetto diviso in $n$ processi $x_1, \ldots, x_n$ che richiedono $p_i$ tempo per essere completati, con all'interno diverse dipendenze tra i processi (dipendenze del tipo $x_i \longrightarrow x_j$, che significa "$x_i$ dipende da $x_j$", che significa che $x_i$ può essere eseguito solo dopo che $x_j$ è stato eseguito), con nessuna dipendenza circolare (non esiste alcuna sequenza $x_{k_1}, \ldots, x_{k_r}$ tale che $x_{k_1} \longrightarrow x_{k_2} \longrightarrow \ldots \longrightarrow x_{k_r} \longrightarrow x_{k_1}$) cerchiamo un algoritmo che restituisca il minimo tempo di completamento del progetto. Se chiamiamo \code{m[i]} il tempo di inizio del processo i-esimo, possiamo dire che cerchiamo un algoritmo che minimizzi il valore \code{max(m[i] + p\_i)}, e possiamo anche tradurre ogni dipendenza $x_i \longrightarrow x_j$ con \code{m[i] >= m[j] + p\_j}.
 
@@ -2681,6 +2683,109 @@ Progetto(A, P, D): // A array con la lista di processi, P array con i pesi dei p
     return tempo 
 \end{lstlisting}
 
-Dato che la creazione del grafo e la ricerca dell'ordine topologico richiedono $\O(n+m)$, e dato che i due for annidati anche richiedono $\O(n+m)$ (eseguiamo $n$ iterazioni per il primo for e un totale di $m$ giri per il secondo), troviamo che $T(n) = \O(n+m)$.
+Dato che la creazione del grafo e la ricerca dell'ordine topologico richiedono $\O(n+m)$, e dato che i due for annidati anche richiedono $\O(n+m)$ (eseguiamo $n$ iterazioni per il primo for e un totale di $m$ giri per il secondo), troviamo che $\bm{T(n) = \textbf{O}(n+m)}$.
+
+\subsection{Bellman-Ford}
+
+Abbiamo dunque visto come risolvere l'esercizio sui progetti con dipendenze $x_i \longrightarrow x_j$ che implicano \code{m[i] >= m[j] + p\_j}. Generalizziamo ora questo esercizio introducendo per ogni dipendenza anche il vincolo \code{m[i] <= m[j] + T\_ij}, dove $T_{ij}$ rappresenta dunque il tempo massimo entro il quale il processo $x_i$ deve iniziare non appena $x_j$ inizia. 
+
+\begin{Osservazione}[]
+\label{oss-T-ij}
+Se $\bm{p_j > T_{ij}}$ allora \textbf{non esiste soluzione}.
+\end{Osservazione}
+
+\Dimostrazione \nopagebreak
+
+Infatti, dato che \code{m[i] >= m[j] + p\_j} e \code{m[i] <= m[j] + T\_ij}, troviamo proprio che \mbox{\code{p\_j <= m[i] - m[j] <= T\_ij}}. $\blacksquare$
+
+\begin{Osservazione}[]
+\label{oss-soluzione-negativa-progetti}
+Se esiste una soluzione \code{m[1], ..., m[n]} che rispetta tutti i vincoli, allora $\forall \delta \in \R$, \mbox{\codeb{m[1] + $\bm{\delta}$, ..., m[n] + $\bm{\delta}$}} è una soluzione.
+\end{Osservazione}
+
+\Dimostrazione \nopagebreak
+
+Infatti, riprendendo la diseguaglianza \code{p\_j <= m[i] - m[j] <= T\_ij}, se sostituiamo \code{m[i]} con \code{m[i] + $\delta$} e \code{m[j]} con \code{m[j] + $\delta$} la disuguaglianza rimane identica, il che significa che anche \code{m[i] + $\delta$} e \code{m[j] + $\delta$} rispettano i vincoli come \code{m[i]} e \code{m[j]}. $\blacksquare$
+
+Riscriviamo ora tutti i vincoli nella forma \code{m[i] - m[j] <= b\_ij}, dove \code{b\_ij} può essere sia positivo che negativo. In particolare, dal vincolo \code{m[i] >= m[j] - p\_j} troviamo \mbox{\code{m[j] - m[i] <= -p\_j}}, mentre dal vincolo \code{m[i] <= m[j] + T\_ij} troviamo \code{m[i] - m[j] <= T\_ij}.
+
+Poniamo ora \code{z[i] = m[i] + $\delta$} $\forall i \in \{1,\ldots,n\}$. Sappiamo che tutti i vincoli \code{m[i] - m[j] <= b\_ij} possiamo tranquillamente riscriverli come \code{z[i] - z[j] <= b\_ij} per l'Osservazione \ref{oss-soluzione-negativa-progetti}. Tutto ciò ci è utile perché \code{z[i] $\in \R$}, mentre \code{m[i] $\in \R_0^+$}.
+
+\begin{Osservazione}[]
+\label{oss-soluzione-delta}
+Se esiste una soluzione \code{$\bar{z}$[1], ..., $\bar{z}$[n] $ \in \R$} che rispetta tutti i vincoli, allora esiste una soluzione \code{m[1], ..., m[n]} dove $\code{m[i]} \in \R_0^+ \enspace \forall i \in \{1, \ldots, n\}$ e dove $\exists i$ tale che \code{m[i] = 0}.
+\end{Osservazione}
+
+\Dimostrazione \nopagebreak
+
+Banalmente, se prendiamo $\delta = - \min_i \bar{z}\code{[i]}$, troviamo che $\code{m[i] = }\bar{z}\code{[i]} - \delta \in R_0^+$, dato che $\bar{z}\code{[i]} \geq \delta \forall i$. In particolare, $\exists j \in \{1, \ldots, n\}$ tale che $\bar{z}\code{[j]} = \delta$. Questo significa che $\code{m[j]} = \bar{z}{\code{[j]}} - \delta = 0$. $\blacksquare$
+
+Da questi vincoli \code{z[i] - z[j] <= b\_ij} creiamo un grafo $G$. Ogni vincolo di questo tipo si tradurrà in un arco $(x_j, x_i)$ di peso \code{b\_ij}. Il grafo che si viene a creare è quindi simile al grafo già visto nell'esercizio precedente, ma in questo caso avremo due archi per ogni dipendenza $x_i \longrightarrow x_j$ piuttosto che uno solo. Infatti, dal vincolo \code{z[i] >= z[j] + p\_j} troviamo l'arco $(x_i, x_j)$ di peso $-p_j$, mentre dal vincolo \code{z[i] <= z[j] + T\_ij} troviamo l'arco $(x_j, x_i)$ di peso $T_{ij}$. 
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Ciclo a 2 Progetto.png}
+\caption{Rappresentazione grafica della dipendenza $x_i \longrightarrow x_j$}
+\label{fig-ciclo-2-progetto}
+\end{figure}
+
+\begin{Proposizione}[Lemma]
+\label{propos-lemma}
+Se esiste un ciclo di peso negativo in $G$ allora non esiste una soluzione.
+\end{Proposizione}
+
+\Dimostrazione \nopagebreak
+
+Con 2 nodi è evidente: infatti, abbiamo già visto nell'Osservazione \ref{oss-T-ij} che se $T_{ij} < p_j$ allora non esiste soluzione. Vediamo invece perché questo è comunque vero anche con $k$ nodi.
+
+Supponiamo per assurdo che esista un ciclo negativo in $G$ $z_{i_1}, \ldots, z_{i_k}$ e che esista una soluzione al problema che rispetti tutti i vincoli. Il peso di questo ciclo sarà $P = b_{i_1 i_2} + \ldots + b_{i_k i_1} = \sum_{j = 1}^{k-1} p_{i_j i_{j+1}} + b_{i_k i_1} \leq 0$. Ma tutti questi pesi vengono da questi vincoli:
+\begin{align*}
+z\code{[i\_2]} - z\code{{i\_1}} &\leq b_{i_1 i_2}  \\
+z\code{[i\_3]} - z\code{[i\_2]} &\leq b_{i_2 i_3} \\
+\vdots \qquad \quad & \qquad \vdots \\
+z\code{[i\_k]} - z_\code{[i\_k-1]} &\leq b_{i_{k-1} i_k} \\
+z\code{[i\_1]} - z\code{[i\_k]} &\leq b_{i_k i_1} 
+\end{align*}
+
+Se ora proviamo a sommare la parte sinistra e la parte destra di tutti i vincoli notiamo una cosa: la parte sinistra vale esattamente $0$, dato che tutti gli $z \code{[i\_i]}$ si eliminano, mentre la parte destra è pari esattamente al peso del ciclo, ossia $P$. Troviamo dunque che $P \geq 0$, una contraddizione dato che avevamo posto $P \leq 0$. Questo significa che non può esiste un ciclo negativo in una soluzione. $\blacksquare$
+
+Preso dunque il grafo $G$ cerchiamo il cammino di peso \textbf{minimo} da $Start$ che arrivi ad $x_i$ per ogni $x_i$: il peso di quel cammino sarà proprio il valore \code{z[i]} che cerchiamo. Per fare ciò usiamo sempre la programmazione dinamica. Riprendiamo quindi la matrice \code{T} che abbiamo già visto nell'esercizio riguardo gli Hamiltonian (non possiamo riusare l'array \code{T} dell'esercizio precedente sui progetti perché non ha più senso parlare di ordine topologico essendoci qui dei cicli). In quell'esercizio a \code{T[k,u]} corrispondeva il peso massimo di un cammino da $Start$ a $x_u$. Questo funzionava perché avevamo un grafo aciclico (questa informazione ci dava la certezza che \code{T[k-1, u] + (u,v)} rimanesse sempre un ciclo), ma in questo caso non abbiamo un grafo aciclico, dunque siamo sicuri che questa matrice ci possa essere ancora d'aiuto? In realtà si, per un motivo molto semplice. Se infatti definiamo \code{m[k,u]} come il peso minimo di un cammino da $Start$ a $x_u$, allora possiamo essere sicuri che \code{m[k-1,u] + (u,v)} rimanga \textbf{sempre} un cammino, anche se il grafo è ciclico. Questo perché ogni ciclo all'interno di $G$ ha un peso sempre non negativo (altrimenti non c'è soluzione, come visto nell Lemma \ref{propos-lemma}), il che significa che se \code{m[k-1,u] + (u,v)} ha un peso minore di \code{m[k,u]} allora sicuramente rimane un cammino e non passa per nessun ciclo, che è proprio ciò che ci serve. 
+
+Cambiamo ora leggermente la definizione di \code{m}: diciamo che \code{m[k,u]} è il peso minimo del cammino da $Start$ a $x_u$ con \textbf{almeno} $k$ archi (in questo modo non serve più trovare il minimo tra tutti i \code{m[k,u]} come invece facevamo in \code{Hamiltonian}). Infatti in questo modo il cammino di peso minimo è sempre in \code{m[n-1,u]} per ogni nodo $x_u$. Questo algoritmo che abbiamo appena descritto prende il nome di algoritmo di \textbf{Bellman-Ford}, e vediamo come si traduce in codice:
+
+\begin{lstlisting}[mathescape=true]
+BellmanFord(G,Start,P,x): 
+    m = matrice (N+1) x n inizializzata a null // Aggiungiamo una riga finale n per verificare l'assenza di cicli
+    for v $\in$ V(G):
+        if v != Start:
+            m[0,v] = null
+        else:
+            m[0,v] = 0
+    for k in 1,...,n-1:
+        for v $\in$ V(G):
+            m[k,v] = m[k-1,v] // Il meglio che abbiamo fatto con k-1 archi per ora è il minimo che abbiamo
+            for (u,v) entrante in v:
+                if m[k-1,u] != null:    
+                    if m[k,v] == null: // Aggiorniamo subito
+                        m[k,v] = m[k-1,u] + P[(u,v)]
+                    else:
+                        if m[k-1,u] + P[(u,v)] < m[k,v]: // Solo se migliora aggiorniamo
+                            m[k,v] = m[k-1,u] + P[(u,v)]
+    for v $\in$ V(G):
+        if m[n,v] != m[n-1,v]: // Un cammino con n archi migliora, quindi c'è un ciclo negativo
+            return null // No soluzione
+    return m[n-1,x]
+\end{lstlisting}
+
+\NB Questo algoritmo lavora su un solo nodo $x$. Il suo costo è $\bm{\textbf{O}(n(n+m))}$ (per gli stessi ragionamenti visti per l'algoritmo \code{Hamiltonian}), dunque, dato che deve essere eseguito una volta per ogni nodo, il costo totale dell'algoritmo risolutivo al nostro problema è $\bm{\textbf{O}(n^2(n+m))}$.
+
+Vediamo un esempio al volo per capire graficamente come lavora questo algoritmo. Ipotizziamo di avere $x_1, x_2, x_3$ processi, con $p_1 = 2, p_2 = 3, p_3 = 4$ e con dipendenze \mbox{$x_1 \longrightarrow x_2, x_2 \longrightarrow x_3, x_1 \longrightarrow x_3$}, con i rispettivi $T_{12} = 7, T_{23} = 8, T_{13} = 6$. Avremo dunque il seguente grafo $G$:
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{Esempio processi.png}
+\end{figure}
+
+In questo caso, dato che c'è un ciclo negativo ($x_3 \to x_1 \to x_2 \to x_3$), non c'è soluzione. Se infatti proviamo ad eseguire l'algoritmo, notiamo che \code{m[3,$x_1$] = 0} (con al più 3 archi, il modo migliore per arrivare a $x_1$ è ancora l'arco $(Start, x_1)$) e che \code{m[4,$x_1$] = -1} (con 4 archi, invece, il cammino migliore è $Start \to x_1 \to x_2 \to x_3 \to x_1$, di peso $0 - 3 - 4 + 6 = -1$). Questo, però, non è un cammino, dato che il nodo $x_1$ si ripete: è proprio il segnale della presenza del ciclo negativo, che l'algoritmo, senza l'iterazione finale con $k = n$, non troverebbe.
 
 \end{document}
